@@ -1,0 +1,25 @@
+# Portable local tools (do not commit binaries)
+tools/
+
+# Laravel API
+klinik-api-live/vendor/
+klinik-api-live/.env
+klinik-api-live/storage/*.key
+klinik-api-live/storage/framework/cache/*
+klinik-api-live/storage/framework/sessions/*
+klinik-api-live/storage/framework/views/*
+klinik-api-live/storage/logs/*.log
+klinik-api-live/bootstrap/cache/*
+klinik-api-live/database/database.sqlite
+
+# Kotlin Android
+klinik-android/.gradle/
+klinik-android/.idea/
+klinik-android/local.properties
+klinik-android/build/
+klinik-android/app/build/
+*.iml
+
+# OS / Temp
+.DS_Store
+Thumbs.db
