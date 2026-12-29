@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Surat Keterangan Medis — Klinik Pratama Sehat Bersama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>@media print { .no-print { display: none !important; } body { background: white !important; } }</style>
+</head>
+<body class="bg-slate-100 py-8 px-4">
+<div class="max-w-2xl mx-auto bg-white p-10 rounded-xl shadow border border-slate-200">
+    <div class="no-print flex justify-between items-center mb-6 pb-4 border-b border-slate-200">
+        <div class="flex gap-2">
+            <a href="{{ url_for('registration.medical_letter', visit_id=letter.id_kunjungan, type='sakit') }}" class="px-3 py-1.5 rounded-lg text-xs font-bold {{ 'bg-[#0D7366] text-white' if letter_type == 'sakit' else 'bg-slate-100 text-slate-700' }}">Surat Sakit</a>
+            <a href="{{ url_for('registration.medical_letter', visit_id=letter.id_kunjungan, type='rujukan') }}" class="px-3 py-1.5 rounded-lg text-xs font-bold {{ 'bg-[#0D7366] text-white' if letter_type == 'rujukan' else 'bg-slate-100 text-slate-700' }}">Surat Rujukan</a>
+        </div>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-xs font-bold">Print / Save PDF</button>
+    </div>
+    <div class="flex items-center justify-center gap-3.5 border-b-2 border-slate-900 pb-4 mb-6">
+        <img src="{{ url_for('static', filename='img/logo-sehat-bersama.svg') }}" alt="Logo" class="w-11 h-11">
+        <div class="text-left">
+            <h1 class="text-xl font-extrabold uppercase tracking-wide text-slate-900 leading-tight">Klinik Pratama Sehat Bersama</h1>
+            <p class="text-xs text-slate-600 mt-0.5">Layanan Medis &amp; Apotek Terintegrasi</p>
+        </div>
+    </div>
+    <div class="text-center mb-6">
+        <h2 class="text-lg font-bold underline uppercase">{{ 'SURAT RUJUKAN MEDIS' if letter_type == 'rujukan' else 'SURAT KETERANGAN SAKIT' }}</h2>
+        <p class="text-xs text-slate-500 mt-1">Nomor: SKM/{{ '%04d'|format(letter.id_kunjungan) }}</p>
+    </div>
+    <p class="text-sm text-slate-800 mb-4">Yang bertanda tangan di bawah ini, Dokter pada Klinik Pratama Sehat Bersama, menerangkan bahwa:</p>
+    <table class="w-full text-sm mb-5">
+        <tr><td class="py-1 w-40 text-slate-600">Nama Pasien</td><td class="py-1 font-bold">: {{ letter.nama_pasien }}</td></tr>
+        <tr><td class="py-1 text-slate-600">NIK</td><td class="py-1 font-mono">: {{ letter.nik }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tanggal Lahir</td><td class="py-1">: {{ letter.tgl_lahir }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Alamat</td><td class="py-1">: {{ letter.alamat }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tanggal Periksa</td><td class="py-1">: {{ letter.tgl_kunjung }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Diagnosis</td><td class="py-1 font-semibold">: {{ letter.diagnosis }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tindakan</td><td class="py-1">: {{ letter.tindakan }}</td></tr>
+    </table>
+    <p class="text-sm text-slate-800 leading-relaxed mb-10">
+        {% if letter_type == 'rujukan' %}
+            Berdasarkan hasil pemeriksaan medis di atas, pasien memerlukan penanganan dan pemeriksaan lanjutan di fasilitas kesehatan rujukan.
+        {% else %}
+            Berdasarkan hasil pemeriksaan medis di atas, yang bersangkutan dinyatakan dalam keadaan sakit dan memerlukan istirahat guna pemulihan kesehatan.
+        {% endif %}
+    </p>
+    <div class="flex justify-end">
+        <div class="text-center w-56 text-sm">
+            <p class="text-slate-600">{{ today_label }}</p>
+            <p class="font-semibold mt-1">Dokter Pemeriksa,</p>
+            <div class="h-16"></div>
+            <p class="font-bold underline">{{ letter.nama_dokter }}</p>
+            <p class="text-xs text-slate-500">{{ letter.spesialisasi or 'Dokter Umum' }}</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

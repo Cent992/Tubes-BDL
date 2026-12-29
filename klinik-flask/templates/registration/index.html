@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="{
+    patientModal: false, editPatient: null, nikVal: '',
+    visitModal: false, visitPatient: null,
+    openNewPatient() { this.editPatient = null; this.nikVal = ''; this.patientModal = true; },
+    openEditPatient(p) { this.editPatient = p; this.nikVal = p.nik || ''; this.patientModal = true; },
+    openNewVisit(p) { this.visitPatient = p; this.visitModal = true; }
+}">
+
+{% if tab == 'patients' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('Patients') }}</h2>
+        <div class="flex items-center gap-2">
+            <form method="GET" action="{{ url_for('registration.index') }}" class="flex items-center gap-2">
+                <input type="hidden" name="tab" value="patients">
+                <input type="text" name="q" value="{{ q }}" placeholder="{{ t('Search') }}" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white w-56">
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Go</button>
+            </form>
+            <button @click="openNewPatient()" class="px-4 py-2.5 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-sm font-bold shadow-sm">+ {{ t('AddPatient') }}</button>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('PatientName') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Nik') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Dob') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Phone') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Allergies') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for p in patients %}
+                        {% set dob_str = p.tgl_lahir|string %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5"><div class="font-semibold text-slate-900">{{ p.nama }}</div><div class="text-xs text-slate-400 truncate max-w-xs">{{ p.alamat }}</div></td>
+                            <td class="px-5 py-3.5 font-mono text-xs text-slate-700">{{ p.nik }}</td>
+                            <td class="px-5 py-3.5 text-slate-600">{{ dob_str }}</td>
+                            <td class="px-5 py-3.5 text-slate-700 font-medium">{{ p.no_telp }}</td>
+                            <td class="px-5 py-3.5">
+                                {% if p.alergi_obat and p.alergi_obat|lower != 'tidak ada' and p.alergi_obat != '-' %}
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">{{ p.alergi_obat }}</span>
+                                {% else %}
+                                    <span class="text-xs text-slate-400">None</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-3.5 text-right">
+                                <div class="inline-flex items-center gap-2">
+                                    <button type="button" @click='openNewVisit({{ {"id_pasien": p.id_pasien, "nama": p.nama, "nik": p.nik}|tojson }})'
+                                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E6F4F1] hover:bg-[#CCE9E3] text-[#084C44]">+ {{ t('CreateVisit') }}</button>
+                                    <button type="button" @click='openEditPatient({{ {"id_pasien": p.id_pasien, "nik": p.nik, "nama": p.nama, "tgl_lahir": dob_str, "alamat": p.alamat, "no_telp": p.no_telp, "alergi_obat": p.alergi_obat}|tojson }})'
+                                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">{{ t('Edit') }}</button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">{{ t('NoData') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div x-show="patientModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="patientModal = false" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-[#084C44] text-white flex items-center justify-between">
+                <h3 class="font-bold text-base" x-text="editPatient ? '{{ t('EditPatient') }}' : '{{ t('AddPatient') }}'"></h3>
+                <button @click="patientModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+            </div>
+            <form method="POST" :action="editPatient ? '/registration/patients/' + editPatient.id_pasien + '/update' : '/registration/patients'" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Nik') }} (<span x-text="nikVal.length"></span>/16)</label>
+                        <input type="text" name="nik" x-model="nikVal" maxlength="16" pattern="[0-9]{16}" required placeholder="16-digit NIK" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Dob') }}</label>
+                        <input type="date" name="tgl_lahir" :value="editPatient?.tgl_lahir ?? ''" max="{{ today_str }}" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('PatientName') }}</label>
+                    <input type="text" name="nama" :value="editPatient?.nama ?? ''" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Phone') }}</label>
+                        <input type="tel" name="no_telp" :value="editPatient?.no_telp ?? '+62'" required placeholder="+628123456789" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                        <p class="text-[11px] text-slate-400 mt-0.5">+62 followed by 9–13 digits</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Allergies') }}</label>
+                        <input type="text" name="alergi_obat" :value="editPatient?.alergi_obat ?? ''" placeholder="e.g. Amoxicillin / Tidak ada" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Address') }}</label>
+                    <textarea name="alamat" rows="2" required x-text="editPatient?.alamat ?? ''" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" @click="patientModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">{{ t('Cancel') }}</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-sm font-bold">{{ t('Save') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="visitModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="visitModal = false" class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-[#084C44] text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">{{ t('CreateVisit') }}</h3>
+                <button @click="visitModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+            </div>
+            <form method="POST" action="{{ url_for('registration.store_visit') }}" class="p-6 space-y-4">
+                <input type="hidden" name="id_pasien" :value="visitPatient?.id_pasien">
+                <div class="bg-[#E6F4F1] rounded-xl p-3">
+                    <div class="text-sm font-bold text-[#084C44]" x-text="visitPatient?.nama"></div>
+                    <div class="text-xs text-teal-800/80 font-mono" x-text="'NIK: ' + (visitPatient?.nik ?? '')"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Doctor') }}</label>
+                    <select name="id_dokter" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                        {% for d in doctors %}
+                            <option value="{{ d.id_user }}">{{ d.nama_lengkap }} ({{ d.spesialisasi or 'Umum' }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Complaint') }}</label>
+                    <textarea name="keluhan" rows="3" required placeholder="Patient chief complaint..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" @click="visitModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">{{ t('Cancel') }}</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-sm font-bold">{{ t('Save') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'visits' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('VisitsQueue') }}</h2>
+        <div class="flex flex-wrap gap-1.5">
+            {% for st in ['all','menunggu','diperiksa','selesai','batal'] %}
+                <a href="{{ url_for('registration.index', tab='visits', status=st) }}"
+                   class="px-3 py-1.5 rounded-xl text-xs font-bold transition {{ 'bg-[#0D7366] text-white' if status_filter == st else 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    {{ t('All') if st == 'all' else status_label(st) }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('Date') }}</th>
+                        <th class="px-5 py-3.5">{{ t('PatientName') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Doctor') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Complaint') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Status') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for v in visits %}
+                        {% set vst = v.status_kunjungan or v.status %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">{{ v.waktu_kunjung or v.tgl_kunjung or '—' }}</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ v.nama_pasien }}</td>
+                            <td class="px-5 py-3.5 text-slate-700">{{ v.nama_dokter }}</td>
+                            <td class="px-5 py-3.5 text-slate-600 max-w-xs truncate">{{ v.keluhan or '—' }}</td>
+                            <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold {{ status_class(vst) }}">{{ status_label(vst) }}</span></td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                {% if vst == 'menunggu' %}
+                                    <form method="POST" action="{{ url_for('registration.cancel_visit', visit_id=v.id_kunjungan) }}" class="inline" onsubmit="return confirm('Cancel this visit?')">
+                                        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">{{ t('CancelVisit') }}</button>
+                                    </form>
+                                {% elif vst == 'selesai' %}
+                                    <a href="{{ url_for('registration.medical_letter', visit_id=v.id_kunjungan, type='sakit') }}" target="_blank"
+                                       class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E6F4F1] hover:bg-[#CCE9E3] text-[#084C44]">{{ t('PrintMedicalLetter') }}</a>
+                                {% else %}
+                                    <span class="text-xs text-slate-400">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">{{ t('NoData') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'schedules' %}
+    <div class="mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('DoctorSchedules') }}</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Active Practice Hours (jadwal_dokter)</p>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('Doctor') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Day') }}</th>
+                        <th class="px-5 py-3.5">{{ t('PracticeHours') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for sc in schedules %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ sc.nama_dokter }} <span class="text-xs text-slate-400 font-normal">({{ sc.spesialisasi or 'Umum' }})</span></td>
+                            <td class="px-5 py-3.5 font-bold text-slate-800">{{ sc.hari }}</td>
+                            <td class="px-5 py-3.5 font-mono text-xs text-slate-700">{{ (sc.jam_mulai|string)[:5] }} - {{ (sc.jam_selesai|string)[:5] }}</td>
+                            <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold {{ status_class(sc.status_jadwal) }}">{{ status_label(sc.status_jadwal) }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="px-5 py-8 text-center text-slate-400">{{ t('NoData') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+</div>
+{% endblock %}

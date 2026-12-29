@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="{
+    emrModal: false, reviseModal: false, resepModal: false, historyModal: false,
+    historyData: null, activeVisit: null,
+    resepItems: [{ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }],
+    openEmr(v) { this.activeVisit = v; this.emrModal = true; },
+    openRevise(v) { this.activeVisit = v; this.reviseModal = true; },
+    openResep(v) {
+        this.activeVisit = v;
+        this.resepItems = [{ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }];
+        this.resepModal = true;
+    },
+    addLine() { this.resepItems.push({ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }); },
+    removeLine(i) { if (this.resepItems.length > 1) this.resepItems.splice(i, 1); },
+    async openHistory(pid) {
+        this.historyData = null; this.historyModal = true;
+        const r = await fetch('/doctor/patients/' + pid + '/history');
+        this.historyData = await r.json();
+    }
+}">
+
+{% if low_stock_alerts %}
+    <div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+        <div class="text-xs text-amber-900">
+            <span class="font-extrabold uppercase">{{ t('LowStockAlerts') }}:</span>
+            {% for al in low_stock_alerts %}
+                <span class="inline-block ml-1.5 px-2 py-0.5 rounded-md bg-amber-100 font-semibold">{{ al.nama_obat }} ({{ al.total_stok_aktif }})</span>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'queue' %}
+    <div class="mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('ActiveQueue') }}</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Paperless E-Resep &bull; Automatic Allergy Check &bull; Audited Diagnosis Revision</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for v in active_queue %}
+            <div class="card p-5 flex flex-col justify-between gap-4">
+                <div>
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-base font-extrabold text-slate-900">{{ v.nama_pasien }}</div>
+                            <div class="text-xs text-slate-500">{{ v.tgl_kunjung }} &bull; NIK {{ v.nik }}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold {{ status_class(v.status) }}">{{ status_label(v.status) }}</span>
+                    </div>
+
+                    {% if v.alergi_obat and v.alergi_obat|lower != 'tidak ada' and v.alergi_obat != '-' %}
+                        <div class="mt-3 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">{{ t('Allergies') }}: {{ v.alergi_obat }}</div>
+                    {% endif %}
+
+                    <div class="mt-3 space-y-1.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+                        <div><strong class="text-slate-500">{{ t('Complaint') }}:</strong> {{ v.keluhan or '—' }}</div>
+                        {% if v.diagnosis %}<div><strong class="text-slate-500">{{ t('Diagnosis') }}:</strong> {{ v.diagnosis }}</div>{% endif %}
+                        {% if v.tindakan %}<div><strong class="text-slate-500">{{ t('Treatment') }}:</strong> {{ v.tindakan }}</div>{% endif %}
+                        {% if v.id_resep %}<div class="pt-1 text-[#0D7366] font-bold">E-Resep #{{ v.id_resep }} ({{ status_label(v.status_tebus) }})</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" @click='openEmr({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "keluhan": v.keluhan or "", "diagnosis": v.diagnosis or "", "tindakan": v.tindakan or "", "status": v.status}|tojson }})'
+                            class="px-3.5 py-2 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-xs font-bold">{{ t('Examine') }}</button>
+                    {% if v.status == 'diperiksa' and v.diagnosis %}
+                        <button type="button" @click='openRevise({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "diagnosis": v.diagnosis}|tojson }})'
+                                class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">{{ t('ReviseDiagnosis') }}</button>
+                    {% endif %}
+                    <button type="button" @click='openResep({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "alergi": v.alergi_obat or ""}|tojson }})'
+                            class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold">{{ t('IssueEResep') }}</button>
+                    <button type="button" @click="openHistory({{ v.id_pasien }})" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">{{ t('MedicalHistory') }}</button>
+                </div>
+            </div>
+        {% else %}
+            <div class="md:col-span-2 card p-10 text-center text-slate-400">{{ t('NoData') }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if tab == 'completed' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('CompletedVisits') }}</h2>
+        <div class="flex flex-wrap items-center gap-2">
+            {% for rk, rl in [('all', t('All')), ('today', t('Today')), ('7d', t('Last7Days')), ('30d', t('Last30Days'))] %}
+                <a href="{{ url_for('doctor.index', tab='completed', range=rk, q=q) }}"
+                   class="px-3 py-1.5 rounded-xl text-xs font-bold transition {{ 'bg-[#0D7366] text-white' if date_range == rk else 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}">{{ rl }}</a>
+            {% endfor %}
+            <form method="GET" action="{{ url_for('doctor.index') }}" class="flex items-center gap-1.5">
+                <input type="hidden" name="tab" value="completed">
+                <input type="hidden" name="range" value="{{ date_range }}">
+                <input type="text" name="q" value="{{ q }}" placeholder="{{ t('Search') }}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white w-44">
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Go</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('Date') }}</th>
+                        <th class="px-5 py-3.5">{{ t('PatientName') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Diagnosis') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Treatment') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for cv in completed_visits %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">{{ cv.tgl_kunjung }}</td>
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ cv.nama_pasien }}</td>
+                            <td class="px-5 py-3.5 text-slate-700">{{ cv.diagnosis or '—' }}</td>
+                            <td class="px-5 py-3.5 text-slate-600">{{ cv.tindakan or '—' }}</td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                <button type="button" @click="openHistory({{ cv.id_pasien }})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 mr-1">{{ t('MedicalHistory') }}</button>
+                                <a href="{{ url_for('registration.medical_letter', visit_id=cv.id_kunjungan, type='sakit') }}" target="_blank"
+                                   class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#E6F4F1] hover:bg-[#CCE9E3] text-[#084C44]">{{ t('PrintMedicalLetter') }}</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">{{ t('NoData') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+<!-- EMR Modal -->
+<div x-show="emrModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="emrModal = false" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-[#084C44] text-white flex items-center justify-between">
+            <h3 class="font-bold text-base">{{ t('Examine') }} — <span x-text="activeVisit?.nama"></span></h3>
+            <button @click="emrModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+        </div>
+        <form method="POST" :action="'/doctor/visits/' + activeVisit?.id_kunjungan + '/examine'" class="p-6 space-y-4">
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Complaint') }}</label><textarea name="keluhan" rows="2" required x-text="activeVisit?.keluhan ?? ''" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Diagnosis') }}</label><textarea name="diagnosis" rows="2" required x-text="activeVisit?.diagnosis ?? ''" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Treatment') }}</label><textarea name="tindakan" rows="2" required x-text="activeVisit?.tindakan ?? ''" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">{{ t('Status') }}</label>
+                <select name="status" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                    <option value="diperiksa" :selected="activeVisit?.status !== 'selesai'">Examining (Diperiksa)</option>
+                    <option value="selesai">Completed (Selesai — unlocks Medical Letter)</option>
+                </select>
+            </div>
+            <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button type="button" @click="emrModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">{{ t('Cancel') }}</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-sm font-bold">{{ t('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Revise Diagnosis Modal -->
+<div x-show="reviseModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="reviseModal = false" class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-amber-600 text-white flex items-center justify-between">
+            <h3 class="font-bold text-base">{{ t('ReviseDiagnosis') }}</h3>
+            <button @click="reviseModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+        </div>
+        <form method="POST" :action="'/doctor/visits/' + activeVisit?.id_kunjungan + '/revise-diagnosis'" class="p-6 space-y-4">
+            <div class="bg-slate-50 rounded-xl p-3 text-xs"><div class="text-slate-500">Current Diagnosis:</div><div class="font-bold text-slate-900 mt-0.5" x-text="activeVisit?.diagnosis"></div></div>
+            <div><label class="block text-xs font-bold text-slate-700 mb-1">New Diagnosis (logged to log_audit_rm)</label><textarea name="diagnosis_baru" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea></div>
+            <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button type="button" @click="reviseModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">{{ t('Cancel') }}</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold">{{ t('Save') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Paperless E-Resep Builder Modal -->
+<div x-show="resepModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="resepModal = false" class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-6 py-4 bg-[#084C44] text-white flex items-center justify-between">
+            <div>
+                <h3 class="font-bold text-base">{{ t('IssueEResep') }} — <span x-text="activeVisit?.nama"></span></h3>
+                <p class="text-xs text-teal-200" x-show="activeVisit?.alergi" x-text="'Allergy: ' + activeVisit?.alergi"></p>
+            </div>
+            <button @click="resepModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('doctor.store_prescription') }}" class="p-6 space-y-4 overflow-y-auto">
+            <input type="hidden" name="id_kunjungan" :value="activeVisit?.id_kunjungan">
+            <div class="space-y-3">
+                <template x-for="(item, idx) in resepItems" :key="idx">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-5">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">{{ t('MedicineName') }}</label>
+                            <select name="id_obat[]" x-model="item.id_obat" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
+                                {% for m in medicines %}
+                                    <option value="{{ m.id_obat }}">{{ m.nama_obat }} (Stock: {{ m.total_stok_aktif }} | {{ m.status_stok }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">{{ t('Qty') }}</label>
+                            <input type="number" name="jumlah_resep[]" x-model="item.jumlah_resep" min="1" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">{{ t('Dosage') }}</label>
+                            <input type="text" name="aturan_pakai[]" x-model="item.aturan_pakai" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs">
+                        </div>
+                        <div class="sm:col-span-1 text-right">
+                            <button type="button" @click="removeLine(idx)" class="px-2.5 py-2 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">&times;</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <button type="button" @click="addLine()" class="px-3.5 py-2 rounded-xl bg-[#E6F4F1] text-[#084C44] text-xs font-bold">+ Add Medicine Line</button>
+            <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button type="button" @click="resepModal = false" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">{{ t('Cancel') }}</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D7366] hover:bg-[#084C44] text-white text-sm font-bold">{{ t('IssueEResep') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Patient History Modal -->
+<div x-show="historyModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="historyModal = false" class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[85vh] flex flex-col">
+        <div class="px-6 py-4 bg-[#084C44] text-white flex items-center justify-between">
+            <h3 class="font-bold text-base">{{ t('MedicalHistory') }}</h3>
+            <button @click="historyModal = false" class="text-white/80 hover:text-white text-xl">&times;</button>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-3">
+            <template x-if="!historyData"><div class="text-center text-sm text-slate-400 py-6">Loading...</div></template>
+            <template x-if="historyData">
+                <div class="space-y-3">
+                    <div class="p-3.5 rounded-xl bg-[#E6F4F1] text-xs">
+                        <div class="font-bold text-[#084C44] text-sm" x-text="historyData.patient.nama"></div>
+                        <div class="text-teal-800/80" x-text="'NIK: ' + historyData.patient.nik + ' • Allergy: ' + (historyData.patient.alergi_obat || 'None')"></div>
+                    </div>
+                    <template x-for="h in historyData.visits" :key="h.id_kunjungan">
+                        <div class="p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">
+                            <div class="flex justify-between font-bold text-slate-800"><span x-text="h.tgl_kunjung"></span><span class="uppercase text-[#0D7366]" x-text="h.status"></span></div>
+                            <div><strong>Doctor:</strong> <span x-text="h.nama_dokter"></span></div>
+                            <div><strong>Complaint:</strong> <span x-text="h.keluhan || '—'"></span></div>
+                            <div><strong>Diagnosis:</strong> <span x-text="h.diagnosis || '—'"></span></div>
+                            <div><strong>Treatment:</strong> <span x-text="h.tindakan || '—'"></span></div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

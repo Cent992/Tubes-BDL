@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+{% if tab == 'finance' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+            <h2 class="text-xl font-extrabold text-slate-900">{{ t('FinanceReport') }}</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Read-Only Executive Summary (v_laporan_keuangan)</p>
+        </div>
+        <form method="GET" action="{{ url_for('owner.index') }}" class="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="tab" value="finance">
+            <input type="date" name="from" value="{{ date_from }}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+            <span class="text-xs text-slate-400">&mdash;</span>
+            <input type="date" name="to" value="{{ date_to }}" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-[#0D7366] text-white text-xs font-bold">{{ t('Filter') }}</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="card p-5"><div class="text-xs font-bold text-slate-500 uppercase">{{ t('TotalRevenue') }}</div><div class="text-xl font-extrabold text-[#084C44] mt-1">{{ rupiah(total_revenue) }}</div></div>
+        <div class="card p-5"><div class="text-xs font-bold text-slate-500 uppercase">{{ t('ConsultationFee') }}</div><div class="text-xl font-extrabold text-slate-800 mt-1">{{ rupiah(total_fee) }}</div></div>
+        <div class="card p-5"><div class="text-xs font-bold text-slate-500 uppercase">{{ t('MedicineTotal') }}</div><div class="text-xl font-extrabold text-slate-800 mt-1">{{ rupiah(total_medicine) }}</div></div>
+        <div class="card p-5"><div class="text-xs font-bold text-slate-500 uppercase">{{ t('Transactions') }}</div><div class="text-xl font-extrabold text-emerald-600 mt-1">{{ total_tx }}</div></div>
+    </div>
+
+    <div class="card p-5 mb-6">
+        <h3 class="text-sm font-extrabold text-slate-800 mb-3">Daily Revenue Trend</h3>
+        <div class="h-60"><canvas id="revenueChart"></canvas></div>
+    </div>
+
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('Date') }}</th>
+                        <th class="px-5 py-3.5">{{ t('PatientName') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Staff') }}</th>
+                        <th class="px-5 py-3.5">{{ t('PaymentMethod') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('ConsultationFee') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('MedicineTotal') }}</th>
+                        <th class="px-5 py-3.5 text-right">{{ t('GrandTotal') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for row in finance_rows %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">{{ row.tgl_transaksi }}</td>
+                            <td class="px-5 py-3 font-semibold text-slate-900">{{ row.nama_pasien }}</td>
+                            <td class="px-5 py-3 text-slate-600">{{ row.nama_dokter or row.nama_kasir or '—' }}</td>
+                            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-xs font-bold">{{ row.metode_bayar }}</span></td>
+                            <td class="px-5 py-3 text-right text-slate-600">{{ rupiah(row.biaya_jasa) }}</td>
+                            <td class="px-5 py-3 text-right text-slate-600">{{ rupiah(row.total_obat) }}</td>
+                            <td class="px-5 py-3 text-right font-extrabold text-[#084C44]">{{ rupiah(row.total_bayar) }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">{{ t('NoData') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'stock' %}
+    <div class="mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('StockExpiry') }}</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Read-Only FEFO Inventory Overview (v_stok_obat_fefo)</p>
+    </div>
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                    <tr>
+                        <th class="px-5 py-3.5">{{ t('MedicineName') }}</th>
+                        <th class="px-5 py-3.5">{{ t('ActiveStock') }}</th>
+                        <th class="px-5 py-3.5">{{ t('MinStock') }}</th>
+                        <th class="px-5 py-3.5">{{ t('NearestExpiry') }}</th>
+                        <th class="px-5 py-3.5">{{ t('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for s in stock_summary %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ s.nama_obat }} ({{ s.satuan }})</td>
+                            <td class="px-5 py-3.5 font-bold">{{ s.total_stok_aktif }}</td>
+                            <td class="px-5 py-3.5 text-slate-500">{{ s.stok_minimal }}</td>
+                            <td class="px-5 py-3.5 text-slate-600">{{ s.expired_terdekat or '—' }}</td>
+                            <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-bold {{ status_class(s.status_stok) }}">{{ status_label(s.status_stok) }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'audit' %}
+    <div class="mb-5">
+        <h2 class="text-xl font-extrabold text-slate-900">{{ t('AuditRm') }}</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Read-Only Medical Record Revision Trail (v_laporan_audit_rm)</p>
+    </div>
+    <div class="space-y-3">
+        {% for a in audit_logs %}
+            <div class="card p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="font-bold text-slate-900 text-sm">{{ a.nama_pasien }} &bull; Visit #{{ a.id_kunjungan }}</div>
+                    <div class="text-xs text-slate-500">{{ a.nama_dokter or a.diubah_oleh or 'Dokter' }} &bull; {{ a.tgl_ubah }}</div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900"><div class="font-bold uppercase text-[10px] text-rose-600 mb-1">Previous Diagnosis</div>{{ a.diagnosis_lama }}</div>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900"><div class="font-bold uppercase text-[10px] text-emerald-600 mb-1">Revised Diagnosis</div>{{ a.diagnosis_baru }}</div>
+                </div>
+            </div>
+        {% else %}
+            <div class="card p-10 text-center text-slate-400">{{ t('NoData') }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if tab == 'finance' %}
+<script>
+const ctx = document.getElementById('revenueChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|tojson }},
+            datasets: [{ label: 'Revenue (Rp)', data: {{ chart_values|tojson }}, backgroundColor: '#0D7366', borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+{% endif %}
+{% endblock %}

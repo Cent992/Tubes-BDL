@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <!-- Organic rounded botanical crest -->
+  <rect x="4" y="4" width="72" height="72" rx="18" fill="#145349"/>
+  <!-- Subtle inner architectural ring -->
+  <rect x="8.5" y="8.5" width="63" height="63" rx="14" stroke="#F7F6F2" stroke-opacity="0.16" stroke-width="1.2"/>
+  <!-- Left embracing eucalyptus leaf -->
+  <path d="M40 58C27.5 55.5 19.5 45.2 20.5 31.8C20.9 26.8 22.8 23.2 24.4 21.5C30.8 24.1 37.8 31.4 39.2 44.6C39.6 48.6 39.9 53.3 40 58Z" fill="#E9F2F0"/>
+  <!-- Right embracing eucalyptus leaf -->
+  <path d="M40 58C52.5 55.5 60.5 45.2 59.5 31.8C59.1 26.8 57.2 23.2 55.6 21.5C49.2 24.1 42.2 31.4 40.8 44.6C40.4 48.6 40.1 53.3 40 58Z" fill="#73B3A5"/>
+  <!-- Delicate heartbeat pulse weaving the two leaves together -->
+  <path d="M23 41.5H31.5L35.2 34.5L40 46.5L44.2 37.8L47.2 41.5H57" stroke="#145349" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Warm terracotta vitality accent above center -->
+  <circle cx="40" cy="24.5" r="4.5" fill="#D97757"/>
+</svg>

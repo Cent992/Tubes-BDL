@@ -1,0 +1,159 @@
+:root {
+    --bg-canvas: #F7F6F2;
+    --bg-rail: #EFECE6;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #FAF9F6;
+    --border-hairline: #E4E0D6;
+    --border-strong: #D5D0C3;
+    --ink-primary: #182220;
+    --ink-secondary: #485450;
+    --ink-muted: #76807C;
+    --brand: #145349;
+    --brand-hover: #0E3D36;
+    --brand-soft: #E9F2F0;
+    --accent-warm: #C96B4B;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas) !important;
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-editorial {
+    font-family: 'Source Serif 4', Georgia, serif;
+}
+
+.font-mono, code, td.tabular, .tabular-nums {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Swiss-Clinical Card Surface (crisp hairline, zero bubbly shadows) */
+.card {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-hairline) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(24, 34, 32, 0.03) !important;
+}
+
+/* Page Section Headings — Editorial Serif Gravitas */
+main h2 {
+    font-family: 'Source Serif 4', Georgia, serif !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
+    color: var(--ink-primary) !important;
+    font-size: 1.55rem !important;
+    line-height: 1.2 !important;
+}
+
+main h3 {
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    color: var(--ink-primary) !important;
+}
+
+/* Refined Clinical Tables */
+table {
+    border-collapse: collapse;
+}
+
+table thead {
+    background-color: var(--bg-subtle) !important;
+    border-bottom: 1px solid var(--border-hairline) !important;
+}
+
+table thead th {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    color: var(--ink-muted) !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+table tbody tr {
+    border-color: #EFECE5 !important;
+    transition: background-color 120ms ease;
+}
+
+table tbody tr:hover {
+    background-color: #FAF9F5 !important;
+}
+
+/* Harmonize brand primary buttons & inputs across all 6 role views */
+button.bg-\[\#0D7366\],
+a.bg-\[\#0D7366\] {
+    background-color: var(--brand) !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(14, 61, 54, 0.18) !important;
+}
+
+button.bg-\[\#0D7366\]:hover,
+a.bg-\[\#0D7366\]:hover {
+    background-color: var(--brand-hover) !important;
+}
+
+.bg-\[\#084C44\] {
+    background-color: var(--brand) !important;
+}
+
+.text-\[\#084C44\],
+.text-\[\#0D7366\] {
+    color: var(--brand) !important;
+}
+
+.bg-\[\#E6F4F1\] {
+    background-color: var(--brand-soft) !important;
+}
+
+/* Crisp Inputs & Modals */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="tel"],
+select,
+textarea {
+    border-radius: 8px !important;
+    border-color: var(--border-strong) !important;
+    background-color: #FFFFFF;
+    color: var(--ink-primary);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none !important;
+    border-color: var(--brand) !important;
+    box-shadow: 0 0 0 3px rgba(20, 83, 73, 0.11) !important;
+}
+
+/* Understated status tags */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CFCAC0; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #ADA698; }
