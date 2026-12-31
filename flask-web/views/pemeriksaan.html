@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="{
+    emrModal: false, reviseModal: false, resepModal: false, historyModal: false,
+    historyData: null, activeVisit: null,
+    resepItems: [{ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }],
+    openEmr(v) { this.activeVisit = v; this.emrModal = true; },
+    openRevise(v) { this.activeVisit = v; this.reviseModal = true; },
+    openResep(v) { this.activeVisit = v; this.resepItems = [{ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }]; this.resepModal = true; },
+    addLine() { this.resepItems.push({ id_obat: '{{ medicines[0].id_obat if medicines else '' }}', jumlah_resep: 10, aturan_pakai: '3x1 Sesudah Makan' }); },
+    removeLine(i) { if (this.resepItems.length > 1) this.resepItems.splice(i, 1); },
+    async openHistory(pid) { this.historyData = null; this.historyModal = true; const r = await fetch('/pemeriksaan/patients/' + pid + '/history'); this.historyData = await r.json(); }
+}">
+
+{% if low_stock_alerts %}
+    <div class="mb-5 p-3.5 rounded-lg bg-[#FDF5E6] border border-[#EED7AE] text-xs text-[#8A5312]">
+        <strong>Peringatan Stok Menipis:</strong>
+        {% for al in low_stock_alerts %}<span class="inline-block ml-1.5 px-2 py-0.5 rounded bg-white/80 font-semibold">{{ al.nama_obat }} ({{ al.total_stok_aktif }})</span>{% endfor %}
+    </div>
+{% endif %}
+
+{% if tab == 'queue' %}
+    <div class="mb-5"><h2>Antrean Pemeriksaan Medis</h2><p class="text-xs text-[#76807C] mt-0.5">EMR, Revisi Diagnosis Teraudit &amp; E-Resep Paperless</p></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for v in active_queue %}
+            <div class="card p-5 flex flex-col justify-between gap-4">
+                <div>
+                    <div class="flex justify-between gap-2">
+                        <div><div class="font-bold text-base">{{ v.nama_pasien }}</div><div class="text-xs text-[#76807C]">{{ v.tgl_kunjung }} &bull; NIK {{ v.nik }}</div></div>
+                        <span class="{{ status_class(v.status) }}">{{ v.status }}</span>
+                    </div>
+                    {% if v.alergi_obat and v.alergi_obat|lower != 'tidak ada' and v.alergi_obat != '-' %}
+                        <div class="mt-3 px-3 py-1.5 rounded-lg bg-[#FCEEEB] border border-[#F0CBC4] text-xs font-semibold text-[#9A3025]">Alergi: {{ v.alergi_obat }}</div>
+                    {% endif %}
+                    <div class="mt-3 space-y-1 text-xs bg-[#FAF9F6] p-3 rounded-lg">
+                        <div><strong>Keluhan:</strong> {{ v.keluhan or '—' }}</div>
+                        {% if v.diagnosis %}<div><strong>Diagnosis:</strong> {{ v.diagnosis }}</div>{% endif %}
+                        {% if v.tindakan %}<div><strong>Tindakan:</strong> {{ v.tindakan }}</div>{% endif %}
+                        {% if v.id_resep %}<div class="text-[#145349] font-semibold">E-Resep #{{ v.id_resep }} ({{ v.status_tebus }})</div>{% endif %}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-2 border-t">
+                    <button type="button" @click='openEmr({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "keluhan": v.keluhan or "", "diagnosis": v.diagnosis or "", "tindakan": v.tindakan or "", "status": v.status}|tojson }})' class="px-3 py-1.5 rounded-lg bg-[#0D7366] text-white text-xs font-semibold">Periksa EMR</button>
+                    {% if v.status == 'diperiksa' and v.diagnosis %}
+                        <button type="button" @click='openRevise({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "diagnosis": v.diagnosis}|tojson }})' class="px-3 py-1.5 rounded-lg bg-[#FDF5E6] text-[#8A5312] border border-[#EED7AE] text-xs font-semibold">Revisi Diagnosis</button>
+                    {% endif %}
+                    <button type="button" @click='openResep({{ {"id_kunjungan": v.id_kunjungan, "nama": v.nama_pasien, "alergi": v.alergi_obat or ""}|tojson }})' class="px-3 py-1.5 rounded-lg bg-[#EDF3F8] text-[#1E4B72] border border-[#C9DCEF] text-xs font-semibold">Terbitkan E-Resep</button>
+                    <button type="button" @click="openHistory({{ v.id_pasien }})" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">Riwayat Medis</button>
+                </div>
+            </div>
+        {% else %}
+            <div class="md:col-span-2 card p-10 text-center text-[#76807C]">Tidak ada pasien dalam antrean aktif.</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if tab == 'completed' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2>Kunjungan Selesai</h2>
+        <div class="flex flex-wrap items-center gap-2">
+            {% for rk, rl in [('all','Semua'),('today','Hari Ini'),('7d','7 Hari'),('30d','30 Hari')] %}
+                <a href="{{ url_for('pemeriksaan_dashboard', tab='completed', range=rk, q=q) }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-[#145349] text-white' if date_range == rk else 'bg-white border' }}">{{ rl }}</a>
+            {% endfor %}
+            <form method="GET" action="{{ url_for('pemeriksaan_dashboard') }}" class="flex gap-1.5">
+                <input type="hidden" name="tab" value="completed"><input type="hidden" name="range" value="{{ date_range }}">
+                <input type="text" name="q" value="{{ q }}" placeholder="Cari..." class="px-3 py-1.5 border text-xs w-40">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">Cari</button>
+            </form>
+        </div>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pasien</th><th class="px-5 py-3">Diagnosis</th><th class="px-5 py-3">Tindakan</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for cv in completed_visits %}
+                <tr>
+                    <td class="px-5 py-3 text-xs text-[#76807C]">{{ cv.tgl_kunjung }}</td>
+                    <td class="px-5 py-3 font-semibold">{{ cv.nama_pasien }}</td>
+                    <td class="px-5 py-3">{{ cv.diagnosis or '—' }}</td>
+                    <td class="px-5 py-3">{{ cv.tindakan or '—' }}</td>
+                    <td class="px-5 py-3 text-right">
+                        <button type="button" @click="openHistory({{ cv.id_pasien }})" class="px-3 py-1 rounded-md text-xs font-semibold bg-slate-100 mr-1">Riwayat</button>
+                        <a href="{{ url_for('cetak_surat_medis', visit_id=cv.id_kunjungan, type='sakit') }}" target="_blank" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#E9F2F0] text-[#145349]">Surat Medis</a>
+                    </td>
+                </tr>
+            {% else %}<tr><td colspan="5" class="px-5 py-8 text-center text-[#76807C]">Belum ada kunjungan selesai.</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+{% endif %}
+
+{% if tab == 'schedules' %}
+    <div class="mb-5"><h2>Jadwal Dokter</h2><p class="text-xs text-[#76807C] mt-0.5">Jadwal praktik dokter aktif (jadwal_dokter)</p></div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Dokter</th><th class="px-5 py-3">Hari</th><th class="px-5 py-3">Jam Praktik</th><th class="px-5 py-3">Status</th></tr></thead>
+        <tbody class="divide-y">
+            {% for sc in schedules %}
+                <tr><td class="px-5 py-3 font-semibold">{{ sc.nama_dokter }}</td><td class="px-5 py-3 font-semibold">{{ sc.hari }}</td><td class="px-5 py-3 font-mono text-xs">{{ (sc.jam_mulai|string)[:5] }} - {{ (sc.jam_selesai|string)[:5] }}</td><td class="px-5 py-3"><span class="{{ status_class(sc.status_jadwal) }}">{{ sc.status_jadwal }}</span></td></tr>
+            {% else %}<tr><td colspan="4" class="px-5 py-8 text-center text-[#76807C]">Belum ada jadwal dokter.</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+{% endif %}
+
+<!-- Modals: EMR, Revise, E-Resep, History -->
+<div x-show="emrModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="emrModal = false" class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Pemeriksaan EMR — <span x-text="activeVisit?.nama"></span></h3><button @click="emrModal = false">&times;</button></div>
+        <form method="POST" :action="'/pemeriksaan/visits/' + activeVisit?.id_kunjungan + '/examine'" class="p-6 space-y-4">
+            <div><label class="block text-xs font-semibold mb-1">Keluhan</label><textarea name="keluhan" rows="2" required x-text="activeVisit?.keluhan ?? ''" class="w-full px-3 py-2 border text-sm"></textarea></div>
+            <div><label class="block text-xs font-semibold mb-1">Diagnosis</label><textarea name="diagnosis" rows="2" required x-text="activeVisit?.diagnosis ?? ''" class="w-full px-3 py-2 border text-sm"></textarea></div>
+            <div><label class="block text-xs font-semibold mb-1">Tindakan</label><textarea name="tindakan" rows="2" required x-text="activeVisit?.tindakan ?? ''" class="w-full px-3 py-2 border text-sm"></textarea></div>
+            <div><label class="block text-xs font-semibold mb-1">Status</label><select name="status" class="w-full px-3 py-2 border text-sm"><option value="diperiksa" :selected="activeVisit?.status !== 'selesai'">Diperiksa</option><option value="selesai">Selesai</option></select></div>
+            <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="emrModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+        </form>
+    </div>
+</div>
+
+<div x-show="reviseModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="reviseModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 bg-amber-600 text-white flex justify-between"><h3 class="font-semibold text-white">Revisi Diagnosis</h3><button @click="reviseModal = false">&times;</button></div>
+        <form method="POST" :action="'/pemeriksaan/visits/' + activeVisit?.id_kunjungan + '/revise'" class="p-6 space-y-4">
+            <div class="bg-[#FAF9F6] p-3 rounded-lg text-xs"><div>Diagnosis Saat Ini:</div><div class="font-bold mt-0.5" x-text="activeVisit?.diagnosis"></div></div>
+            <div><label class="block text-xs font-semibold mb-1">Diagnosis Baru</label><textarea name="diagnosis_baru" rows="3" required class="w-full px-3 py-2 border text-sm"></textarea></div>
+            <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="reviseModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold">Simpan Revisi</button></div>
+        </form>
+    </div>
+</div>
+
+<div x-show="resepModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="resepModal = false" class="bg-white rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Terbitkan E-Resep — <span x-text="activeVisit?.nama"></span></h3><button @click="resepModal = false">&times;</button></div>
+        <form method="POST" action="{{ url_for('pemeriksaan_store_resep') }}" class="p-6 space-y-4 overflow-y-auto">
+            <input type="hidden" name="id_kunjungan" :value="activeVisit?.id_kunjungan">
+            <div class="space-y-3">
+                <template x-for="(item, idx) in resepItems" :key="idx">
+                    <div class="p-3 rounded-lg bg-[#FAF9F6] border grid grid-cols-12 gap-2 items-end">
+                        <div class="col-span-5"><label class="block text-[11px] font-semibold mb-1">Obat</label><select name="id_obat[]" x-model="item.id_obat" class="w-full px-2 py-1.5 border text-xs">{% for m in medicines %}<option value="{{ m.id_obat }}">{{ m.nama_obat }} (Stok: {{ m.total_stok_aktif }})</option>{% endfor %}</select></div>
+                        <div class="col-span-2"><label class="block text-[11px] font-semibold mb-1">Qty</label><input type="number" name="jumlah_resep[]" x-model="item.jumlah_resep" min="1" required class="w-full px-2 py-1.5 border text-xs"></div>
+                        <div class="col-span-4"><label class="block text-[11px] font-semibold mb-1">Aturan Pakai</label><input type="text" name="aturan_pakai[]" x-model="item.aturan_pakai" required class="w-full px-2 py-1.5 border text-xs"></div>
+                        <div class="col-span-1 text-right"><button type="button" @click="removeLine(idx)" class="px-2 py-1.5 rounded bg-[#FCEEEB] text-[#9A3025] text-xs font-bold">&times;</button></div>
+                    </div>
+                </template>
+            </div>
+            <button type="button" @click="addLine()" class="px-3 py-1.5 rounded-lg bg-[#E9F2F0] text-[#145349] text-xs font-semibold">+ Tambah Obat</button>
+            <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="resepModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Kirim E-Resep</button></div>
+        </form>
+    </div>
+</div>
+
+<div x-show="historyModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div @click.away="historyModal = false" class="bg-white rounded-xl max-w-xl w-full shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+        <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Riwayat Rekam Medis</h3><button @click="historyModal = false">&times;</button></div>
+        <div class="p-6 overflow-y-auto space-y-3">
+            <template x-if="!historyData"><div class="text-center text-sm text-[#76807C] py-6">Memuat...</div></template>
+            <template x-if="historyData">
+                <div class="space-y-3">
+                    <div class="p-3 rounded-lg bg-[#E9F2F0] text-xs"><div class="font-bold text-[#145349] text-sm" x-text="historyData.patient.nama"></div><div x-text="'NIK: ' + historyData.patient.nik + ' • Alergi: ' + (historyData.patient.alergi_obat || 'Tidak ada')"></div></div>
+                    <template x-for="h in historyData.visits" :key="h.id_kunjungan">
+                        <div class="p-3 rounded-lg border text-xs space-y-1"><div class="flex justify-between font-semibold"><span x-text="h.tgl_kunjung"></span><span class="uppercase text-[#145349]" x-text="h.status"></span></div><div><strong>Dokter:</strong> <span x-text="h.nama_dokter"></span></div><div><strong>Diagnosis:</strong> <span x-text="h.diagnosis || '—'"></span></div><div><strong>Tindakan:</strong> <span x-text="h.tindakan || '—'"></span></div></div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

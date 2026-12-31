@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if tab == 'print_copy' %}
+<div class="max-w-2xl mx-auto bg-white p-10 rounded-xl border border-[#E4E0D6]">
+    <div class="no-print flex justify-end mb-6 pb-4 border-b"><button onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#145349] text-white text-xs font-semibold">Cetak / Simpan PDF</button></div>
+    <div class="flex items-center justify-center gap-3.5 border-b-2 border-slate-900 pb-4 mb-6">
+        <img src="{{ url_for('static', filename='logo-sehat-bersama.svg') }}" alt="Logo" class="w-11 h-11">
+        <div><h1 class="text-xl font-bold uppercase">Apotek Klinik Pratama Sehat Bersama</h1><p class="text-xs text-slate-600">SALINAN RESEP (APOGRAPH)</p></div>
+    </div>
+    <div class="grid grid-cols-2 gap-4 text-xs mb-6">
+        <div><div><strong>No. Resep:</strong> #{{ resep.id_resep }}</div><div><strong>Tanggal:</strong> {{ resep.tgl_resep }}</div><div><strong>Dokter:</strong> {{ resep.nama_dokter }}</div></div>
+        <div><div><strong>Pasien:</strong> {{ resep.nama_pasien }}</div><div><strong>NIK:</strong> {{ resep.nik }}</div><div><strong>Alergi:</strong> {{ resep.alergi_obat or 'Tidak ada' }}</div></div>
+    </div>
+    <table class="w-full text-xs border-collapse border border-slate-300 mb-8">
+        <thead class="bg-slate-100"><tr><th class="border px-3 py-2 text-left">Nama Obat</th><th class="border px-3 py-2 text-left">Aturan Pakai</th><th class="border px-3 py-2 text-center">Resep</th><th class="border px-3 py-2 text-center">Ditebus (det)</th><th class="border px-3 py-2 text-center">Sisa (ne det)</th></tr></thead>
+        <tbody>{% for d in details %}<tr><td class="border px-3 py-2 font-semibold">{{ d.nama_obat }}</td><td class="border px-3 py-2">{{ d.aturan_pakai }}</td><td class="border px-3 py-2 text-center">{{ d.jumlah_resep }}</td><td class="border px-3 py-2 text-center">{{ d.jumlah_tebus }}</td><td class="border px-3 py-2 text-center font-bold">{{ [0, d.jumlah_resep - d.jumlah_tebus]|max }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div class="flex justify-end"><div class="text-center w-52 text-xs"><p>p.c.c (Pro Copy Conform)</p><div class="h-14"></div><p class="font-bold underline">Apoteker Penanggung Jawab</p></div></div>
+</div>
+{% else %}
+<div x-data="{
+    fefoModal: false, deferModal: false, batchModal: false, opnameModal: false,
+    opnameBatch: null, opnameReason: 'rusak', activeResep: null, redemptionMode: 'full', partialItems: [],
+    openFefo(r) { this.activeResep = r; this.redemptionMode = 'full'; this.partialItems = (r.details || []).map(d => ({ id_detail: d.id_detail, nama_obat: d.nama_obat, jumlah_resep: d.jumlah_resep, jumlah_tebus: d.jumlah_resep })); this.fefoModal = true; },
+    openDefer(r) { this.activeResep = r; this.deferModal = true; },
+    openOpname(b) { this.opnameBatch = b; this.opnameReason = 'rusak'; this.opnameModal = true; }
+}">
+
+{% if low_stock_alerts %}
+    <div class="mb-5 p-3.5 rounded-lg bg-[#FDF5E6] border border-[#EED7AE] text-xs text-[#8A5312]">
+        <strong>Peringatan Stok Menipis:</strong>
+        {% for al in low_stock_alerts %}<span class="inline-block ml-1.5 px-2 py-0.5 rounded bg-white/80 font-semibold">{{ al.nama_obat }} ({{ al.total_stok_aktif }})</span>{% endfor %}
+    </div>
+{% endif %}
+
+{% if tab == 'prescriptions' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2>Antrean E-Resep &amp; FEFO</h2>
+        <div class="flex gap-1.5 overflow-x-auto pb-1">{% for st in ['all','baru','diproses','tertunda','selesai'] %}<a href="{{ url_for('apotek_dashboard', tab='prescriptions', status=st) }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap {{ 'bg-[#145349] text-white' if status_filter == st else 'bg-white border' }}">{{ 'Semua' if st == 'all' else st|capitalize }}</a>{% endfor %}</div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {% for r in prescriptions %}
+            {% set is_paid = (r.status_bayar == 'lunas') %}
+            {% set dp = [] %}{% for d in r.details %}{% set _ = dp.append({"id_detail": d.id_detail, "nama_obat": d.nama_obat, "jumlah_resep": d.jumlah_resep, "jumlah_tebus": d.jumlah_tebus}) %}{% endfor %}
+            <div class="card p-5 flex flex-col justify-between gap-4">
+                <div>
+                    <div class="flex justify-between gap-2">
+                        <div><div class="font-bold text-base">E-Resep #{{ r.id_resep }} &bull; {{ r.nama_pasien }}</div><div class="text-xs text-[#76807C]">{{ r.tgl_resep }} &bull; {{ r.nama_dokter }}</div></div>
+                        <div class="flex flex-col items-end gap-1">
+                            <span class="{{ status_class(r.status_tebus) }}">{{ r.status_tebus }}</span>
+                            <span class="{{ status_class('lunas' if is_paid else 'belum_lunas') }}">Kasir: {{ 'Lunas' if is_paid else 'Belum Lunas' }}</span>
+                        </div>
+                    </div>
+                    <div class="mt-3 bg-[#FAF9F6] rounded-lg p-3 space-y-1.5 text-xs">
+                        {% for d in r.details %}<div class="flex justify-between"><span><strong>{{ d.nama_obat }}</strong> ({{ d.aturan_pakai }}) {% if d.no_batch %}<span class="font-mono text-[10px] text-[#145349]">[{{ d.no_batch }}]</span>{% endif %}</span><strong>{{ d.jumlah_tebus }}/{{ d.jumlah_resep }}</strong></div>{% endfor %}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-2 border-t">
+                    {% if r.status_tebus in ['baru', 'tertunda'] %}
+                        <button type="button" @click='openFefo({{ {"id_resep": r.id_resep, "pasien": r.nama_pasien, "details": dp}|tojson }})' class="px-3 py-1.5 rounded-lg bg-[#0D7366] text-white text-xs font-semibold">Alokasi FEFO</button>
+                        <button type="button" @click='openDefer({{ {"id_resep": r.id_resep, "pasien": r.nama_pasien}|tojson }})' class="px-3 py-1.5 rounded-lg bg-[#FDF5E6] text-[#8A5312] border border-[#EED7AE] text-xs font-semibold">Tunda</button>
+                    {% endif %}
+                    {% if r.status_tebus == 'diproses' %}
+                        <form method="POST" action="{{ url_for('apotek_serahkan_obat', resep_id=r.id_resep) }}" onsubmit="return confirm('Konfirmasi serah obat ke pasien?')"><button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-[#145349] text-white' if is_paid else 'bg-slate-200 text-slate-500' }}">Serahkan Obat</button></form>
+                    {% endif %}
+                    <a href="{{ url_for('apotek_cetak_salinan', resep_id=r.id_resep) }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">Salinan Resep</a>
+                </div>
+            </div>
+        {% else %}<div class="lg:col-span-2 card p-10 text-center text-[#76807C]">Belum ada E-Resep.</div>{% endfor %}
+    </div>
+
+    <div x-show="fefoModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="fefoModal = false" class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Alokasi FEFO — <span x-text="activeResep?.pasien"></span></h3><button @click="fefoModal = false">&times;</button></div>
+            <form method="POST" :action="'/apotek/prescriptions/' + activeResep?.id_resep + '/fefo'" class="p-6 space-y-4">
+                <input type="hidden" name="mode" :value="redemptionMode">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" @click="redemptionMode='full'" :class="redemptionMode==='full' ? 'bg-[#145349] text-white' : 'bg-white border'" class="py-2 rounded-lg text-xs font-semibold">Tebus Penuh</button>
+                    <button type="button" @click="redemptionMode='partial'" :class="redemptionMode==='partial' ? 'bg-[#145349] text-white' : 'bg-white border'" class="py-2 rounded-lg text-xs font-semibold">Tebus Sebagian</button>
+                    <button type="button" @click="redemptionMode='outside'" :class="redemptionMode==='outside' ? 'bg-[#145349] text-white' : 'bg-white border'" class="py-2 rounded-lg text-xs font-semibold">Tebus Luar</button>
+                </div>
+                <div x-show="redemptionMode === 'partial'" class="space-y-2">
+                    <template x-for="it in partialItems" :key="it.id_detail">
+                        <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#FAF9F6] border text-xs">
+                            <div><div class="font-bold" x-text="it.nama_obat"></div><div class="text-[#76807C]">Resep: <span x-text="it.jumlah_resep"></span></div></div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="hidden" name="detail_id[]" :value="it.id_detail">
+                                <button type="button" @click="if(it.jumlah_tebus>0) it.jumlah_tebus--" class="w-7 h-7 rounded bg-slate-200 font-bold">-</button>
+                                <input type="number" name="jumlah_tebus[]" x-model.number="it.jumlah_tebus" min="0" :max="it.jumlah_resep" class="w-14 text-center py-1 border text-xs font-bold">
+                                <button type="button" @click="if(it.jumlah_tebus<it.jumlah_resep) it.jumlah_tebus++" class="w-7 h-7 rounded bg-slate-200 font-bold">+</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="fefoModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Proses FEFO</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="deferModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="deferModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-amber-600 text-white flex justify-between"><h3 class="font-semibold text-white">Tunda Resep</h3><button @click="deferModal = false">&times;</button></div>
+            <form method="POST" :action="'/apotek/prescriptions/' + activeResep?.id_resep + '/defer'" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Catatan ke Dokter</label><textarea name="catatan" rows="3" required class="w-full px-3 py-2 border text-sm"></textarea></div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="deferModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold">Tunda</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'batches' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2>Batch &amp; Stock Opname</h2>
+        <button @click="batchModal = true" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Catat Batch</button>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Obat</th><th class="px-5 py-3">No. Batch</th><th class="px-5 py-3">Expired</th><th class="px-5 py-3">Stok</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">{% for b in batches %}<tr><td class="px-5 py-3 font-semibold">{{ b.nama_obat }}</td><td class="px-5 py-3 font-mono text-xs">{{ b.no_batch }}</td><td class="px-5 py-3">{{ b.tgl_expired }}</td><td class="px-5 py-3 font-bold">{{ b.stok_tersedia }} {{ b.satuan }}</td><td class="px-5 py-3 text-right">{% if b.stok_tersedia > 0 %}<button type="button" @click='openOpname({{ {"id_batch": b.id_batch, "nama_obat": b.nama_obat, "no_batch": b.no_batch, "stok_tersedia": b.stok_tersedia}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FDF5E6] text-[#8A5312] border border-[#EED7AE]">Stock Opname</button>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+
+    <div class="mt-8">
+        <h3 class="text-base font-semibold mb-3">Riwayat Stock Opname (stock_opname)</h3>
+        <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+            <thead><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Obat / Batch</th><th class="px-5 py-3 text-center">Stok Lama</th><th class="px-5 py-3 text-center">Pengurangan</th><th class="px-5 py-3 text-center">Stok Baru</th><th class="px-5 py-3">Alasan</th><th class="px-5 py-3">Petugas</th></tr></thead>
+            <tbody class="divide-y">{% for op in opname_logs %}<tr><td class="px-5 py-3 text-xs text-[#76807C]">{{ op.tgl_opname }}</td><td class="px-5 py-3"><div class="font-semibold">{{ op.nama_obat }}</div><div class="text-xs font-mono text-[#76807C]">{{ op.no_batch }}</div></td><td class="px-5 py-3 text-center font-bold">{{ op.stok_lama }}</td><td class="px-5 py-3 text-center font-bold text-[#9A3025]">-{{ op.jumlah_kurang }}</td><td class="px-5 py-3 text-center font-bold text-[#145349]">{{ op.stok_baru }}</td><td class="px-5 py-3 capitalize">{{ op.alasan }}</td><td class="px-5 py-3 text-xs">{{ op.nama_petugas or '—' }}</td></tr>{% else %}<tr><td colspan="7" class="px-5 py-6 text-center text-[#76807C]">Belum ada riwayat stock opname.</td></tr>{% endfor %}</tbody>
+        </table></div></div>
+    </div>
+
+    <div x-show="batchModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="batchModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Catat Batch</h3><button @click="batchModal = false">&times;</button></div>
+            <form method="POST" action="{{ url_for('store_batch') }}" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Obat</label><select name="id_obat" required class="w-full px-3 py-2 border text-sm">{% for ob in all_obat %}<option value="{{ ob.id_obat }}">{{ ob.nama_obat }}</option>{% endfor %}</select></div>
+                <div><label class="block text-xs font-semibold mb-1">No. Batch</label><input type="text" name="no_batch" required class="w-full px-3 py-2 border text-sm"></div>
+                <div class="grid grid-cols-2 gap-4"><div><label class="block text-xs font-semibold mb-1">Expired</label><input type="date" name="tgl_expired" required class="w-full px-3 py-2 border text-sm"></div><div><label class="block text-xs font-semibold mb-1">Stok</label><input type="number" name="stok_tersedia" min="1" required class="w-full px-3 py-2 border text-sm"></div></div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="batchModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="opnameModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="opnameModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-amber-600 text-white flex justify-between"><h3 class="font-semibold text-white">Stock Opname</h3><button @click="opnameModal = false">&times;</button></div>
+            <form method="POST" :action="'/batches/' + opnameBatch?.id_batch + '/opname'" class="p-6 space-y-4">
+                <div class="bg-[#FAF9F6] p-3 rounded-lg text-sm"><div class="font-bold" x-text="opnameBatch?.nama_obat"></div><div class="text-xs text-[#76807C]">Batch: <span x-text="opnameBatch?.no_batch"></span> &bull; Stok Lama: <span x-text="opnameBatch?.stok_tersedia"></span></div></div>
+                <div><label class="block text-xs font-semibold mb-1">Jumlah Pengurangan</label><input type="number" name="jumlah_kurang" min="1" :max="opnameBatch?.stok_tersedia" required class="w-full px-3 py-2 border text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Alasan</label><input type="hidden" name="alasan" :value="opnameReason"><div class="flex gap-2">{% for val, lbl in [('rusak','Rusak'),('kedaluwarsa','Kedaluwarsa'),('selisih hitung','Selisih Hitung')] %}<button type="button" @click="opnameReason='{{ val }}'" :class="opnameReason==='{{ val }}' ? 'bg-[#145349] text-white' : 'bg-white border'" class="px-3 py-1.5 rounded-lg text-xs font-semibold">{{ lbl }}</button>{% endfor %}</div></div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="opnameModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

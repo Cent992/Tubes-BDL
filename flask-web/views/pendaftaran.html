@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if tab == 'print_letter' %}
+<div class="max-w-2xl mx-auto bg-white p-10 rounded-xl border border-[#E4E0D6]">
+    <div class="no-print flex justify-between items-center mb-6 pb-4 border-b">
+        <div class="flex gap-2">
+            <a href="{{ url_for('cetak_surat_medis', visit_id=letter.id_kunjungan, type='sakit') }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-[#145349] text-white' if letter_type == 'sakit' else 'bg-slate-100' }}">Surat Sakit</a>
+            <a href="{{ url_for('cetak_surat_medis', visit_id=letter.id_kunjungan, type='rujukan') }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-[#145349] text-white' if letter_type == 'rujukan' else 'bg-slate-100' }}">Surat Rujukan</a>
+        </div>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#145349] text-white text-xs font-semibold">Cetak / Simpan PDF</button>
+    </div>
+    <div class="flex items-center justify-center gap-3.5 border-b-2 border-slate-900 pb-4 mb-6">
+        <img src="{{ url_for('static', filename='logo-sehat-bersama.svg') }}" alt="Logo" class="w-11 h-11">
+        <div><h1 class="text-xl font-bold uppercase">Klinik Pratama Sehat Bersama</h1><p class="text-xs text-slate-600">Layanan Medis &amp; Apotek Terintegrasi</p></div>
+    </div>
+    <div class="text-center mb-6">
+        <h2 class="text-lg font-bold underline uppercase">{{ 'SURAT RUJUKAN MEDIS' if letter_type == 'rujukan' else 'SURAT KETERANGAN SAKIT' }}</h2>
+        <p class="text-xs text-slate-500 mt-1">Nomor: SKM/{{ '%04d'|format(letter.id_kunjungan) }}</p>
+    </div>
+    <table class="w-full text-sm mb-6">
+        <tr><td class="py-1 w-40 text-slate-600">Nama Pasien</td><td class="py-1 font-bold">: {{ letter.nama_pasien }}</td></tr>
+        <tr><td class="py-1 text-slate-600">NIK</td><td class="py-1 font-mono">: {{ letter.nik }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tanggal Lahir</td><td class="py-1">: {{ letter.tgl_lahir }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Alamat</td><td class="py-1">: {{ letter.alamat }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tanggal Periksa</td><td class="py-1">: {{ letter.tgl_kunjung }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Diagnosis</td><td class="py-1 font-semibold">: {{ letter.diagnosis }}</td></tr>
+        <tr><td class="py-1 text-slate-600">Tindakan</td><td class="py-1">: {{ letter.tindakan }}</td></tr>
+    </table>
+    <div class="flex justify-end mt-10"><div class="text-center w-56 text-sm"><p>{{ today_label }}</p><p class="font-semibold mt-1">Dokter Pemeriksa,</p><div class="h-16"></div><p class="font-bold underline">{{ letter.nama_dokter }}</p><p class="text-xs text-slate-500">{{ letter.spesialisasi or 'Dokter Umum' }}</p></div></div>
+</div>
+{% else %}
+<div x-data="{
+    patientModal: false, editPatient: null, nikVal: '',
+    visitModal: false, visitPatient: null,
+    openNewPatient() { this.editPatient = null; this.nikVal = ''; this.patientModal = true; },
+    openEditPatient(p) { this.editPatient = p; this.nikVal = p.nik || ''; this.patientModal = true; },
+    openNewVisit(p) { this.visitPatient = p; this.visitModal = true; }
+}">
+{% if tab == 'patients' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2>Data Pasien</h2>
+        <div class="flex items-center gap-2">
+            <form method="GET" action="{{ url_for('pendaftaran_dashboard') }}" class="flex gap-2">
+                <input type="hidden" name="tab" value="patients">
+                <input type="text" name="q" value="{{ q }}" placeholder="Cari NIK / Nama..." class="px-3 py-1.5 border text-sm w-52">
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">Cari</button>
+            </form>
+            <button @click="openNewPatient()" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Daftar Pasien</button>
+        </div>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Pasien</th><th class="px-5 py-3">NIK</th><th class="px-5 py-3">Tgl Lahir</th><th class="px-5 py-3">No. Telp</th><th class="px-5 py-3">Alergi</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for p in patients %}
+                {% set dob = p.tgl_lahir|string %}
+                <tr>
+                    <td class="px-5 py-3"><div class="font-semibold">{{ p.nama }}</div><div class="text-xs text-[#76807C]">{{ p.alamat }}</div></td>
+                    <td class="px-5 py-3 font-mono text-xs">{{ p.nik }}</td>
+                    <td class="px-5 py-3">{{ dob }}</td>
+                    <td class="px-5 py-3">{{ p.no_telp }}</td>
+                    <td class="px-5 py-3">{{ p.alergi_obat or 'Tidak ada' }}</td>
+                    <td class="px-5 py-3 text-right"><div class="inline-flex gap-2">
+                        <button type="button" @click='openNewVisit({{ {"id_pasien": p.id_pasien, "nama": p.nama, "nik": p.nik}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-[#E9F2F0] text-[#145349]">+ Kunjungan</button>
+                        <button type="button" @click='openEditPatient({{ {"id_pasien": p.id_pasien, "nik": p.nik, "nama": p.nama, "tgl_lahir": dob, "alamat": p.alamat, "no_telp": p.no_telp, "alergi_obat": p.alergi_obat}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-slate-100">Ubah</button>
+                    </div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="px-5 py-8 text-center text-[#76807C]">Belum ada data pasien.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table></div></div>
+
+    <div x-show="patientModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="patientModal = false" class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white" x-text="editPatient ? 'Ubah Pasien' : 'Daftar Pasien Baru'"></h3><button @click="patientModal = false">&times;</button></div>
+            <form method="POST" :action="editPatient ? '/pendaftaran/patients/' + editPatient.id_pasien + '/update' : '/pendaftaran/patients'" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">NIK (<span x-text="nikVal.length"></span>/16)</label><input type="text" name="nik" x-model="nikVal" maxlength="16" pattern="[0-9]{16}" required class="w-full px-3 py-2 border text-sm font-mono"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Tgl Lahir</label><input type="date" name="tgl_lahir" :value="editPatient?.tgl_lahir ?? ''" max="{{ today_str }}" required class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Nama Pasien</label><input type="text" name="nama" :value="editPatient?.nama ?? ''" required class="w-full px-3 py-2 border text-sm"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">No. Telp (+62)</label><input type="tel" name="no_telp" :value="editPatient?.no_telp ?? '+62'" required class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Alergi Obat</label><input type="text" name="alergi_obat" :value="editPatient?.alergi_obat ?? ''" class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Alamat</label><textarea name="alamat" rows="2" required x-text="editPatient?.alamat ?? ''" class="w-full px-3 py-2 border text-sm"></textarea></div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="patientModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="visitModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="visitModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Buat Kunjungan</h3><button @click="visitModal = false">&times;</button></div>
+            <form method="POST" action="{{ url_for('pendaftaran_store_visit') }}" class="p-6 space-y-4">
+                <input type="hidden" name="id_pasien" :value="visitPatient?.id_pasien">
+                <div class="bg-[#E9F2F0] rounded-lg p-3"><div class="font-bold text-[#145349]" x-text="visitPatient?.nama"></div><div class="text-xs font-mono" x-text="'NIK: ' + (visitPatient?.nik ?? '')"></div></div>
+                <div><label class="block text-xs font-semibold mb-1">Dokter Aktif</label><select name="id_dokter" required class="w-full px-3 py-2 border text-sm">{% for d in doctors %}<option value="{{ d.id_user }}">{{ d.nama_lengkap }} ({{ d.spesialisasi or 'Umum' }})</option>{% endfor %}</select></div>
+                <div><label class="block text-xs font-semibold mb-1">Keluhan</label><textarea name="keluhan" rows="3" required class="w-full px-3 py-2 border text-sm"></textarea></div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="visitModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'visits' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2>Kunjungan &amp; Antrean</h2>
+        <div class="flex gap-1.5">{% for st in ['all','menunggu','diperiksa','selesai','batal'] %}<a href="{{ url_for('pendaftaran_dashboard', tab='visits', status=st) }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold {{ 'bg-[#145349] text-white' if status_filter == st else 'bg-white border' }}">{{ 'Semua' if st == 'all' else st|capitalize }}</a>{% endfor %}</div>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Pasien</th><th class="px-5 py-3">Dokter</th><th class="px-5 py-3">Keluhan</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for v in visits %}
+                {% set vst = v.status_kunjungan or v.status %}
+                <tr>
+                    <td class="px-5 py-3 text-xs text-[#76807C]">{{ v.waktu_kunjung or v.tgl_kunjung }}</td>
+                    <td class="px-5 py-3 font-semibold">{{ v.nama_pasien }}</td>
+                    <td class="px-5 py-3">{{ v.nama_dokter }}</td>
+                    <td class="px-5 py-3 max-w-xs truncate">{{ v.keluhan or '—' }}</td>
+                    <td class="px-5 py-3"><span class="{{ status_class(vst) }}">{{ vst }}</span></td>
+                    <td class="px-5 py-3 text-right">
+                        {% if vst == 'menunggu' %}
+                            <form method="POST" action="{{ url_for('pendaftaran_cancel_visit', visit_id=v.id_kunjungan) }}" class="inline" onsubmit="return confirm('Batalkan kunjungan?')"><button type="submit" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FCEEEB] text-[#9A3025]">Batalkan</button></form>
+                        {% elif vst == 'selesai' %}
+                            <a href="{{ url_for('cetak_surat_medis', visit_id=v.id_kunjungan, type='sakit') }}" target="_blank" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#E9F2F0] text-[#145349]">Surat Medis</a>
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+            {% else %}<tr><td colspan="6" class="px-5 py-8 text-center text-[#76807C]">Belum ada kunjungan.</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+{% endif %}
+
+{% if tab == 'schedules' %}
+    <div class="mb-5"><h2>Jadwal Dokter</h2><p class="text-xs text-[#76807C] mt-0.5">Jadwal praktik dokter aktif (jadwal_dokter)</p></div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Dokter</th><th class="px-5 py-3">Hari</th><th class="px-5 py-3">Jam Praktik</th><th class="px-5 py-3">Status</th></tr></thead>
+        <tbody class="divide-y">
+            {% for sc in schedules %}
+                <tr><td class="px-5 py-3 font-semibold">{{ sc.nama_dokter }} <span class="text-xs text-[#76807C] font-normal">({{ sc.spesialisasi or 'Umum' }})</span></td><td class="px-5 py-3 font-semibold">{{ sc.hari }}</td><td class="px-5 py-3 font-mono text-xs">{{ (sc.jam_mulai|string)[:5] }} - {{ (sc.jam_selesai|string)[:5] }}</td><td class="px-5 py-3"><span class="{{ status_class(sc.status_jadwal) }}">{{ sc.status_jadwal }}</span></td></tr>
+            {% else %}<tr><td colspan="4" class="px-5 py-8 text-center text-[#76807C]">Belum ada jadwal dokter.</td></tr>{% endfor %}
+        </tbody>
+    </table></div></div>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,335 @@
+{% if mode == 'login' %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Klinik Pratama Sehat Bersama — Masuk</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-sehat-bersama.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F7F6F2] text-[#182220] antialiased">
+    <section class="lg:col-span-5 bg-[#123E37] text-[#F7F6F2] px-10 py-14 lg:py-20 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#0C2C27]">
+        <div class="flex flex-col items-center max-w-xs">
+            <img src="{{ url_for('static', filename='logo-sehat-bersama-light.svg') }}" alt="Klinik Pratama Sehat Bersama" class="w-20 h-20 mb-7">
+            <p class="text-[11px] font-medium uppercase tracking-[0.24em] text-[#9AC5B8] mb-2">Klinik Pratama</p>
+            <h1 class="font-editorial text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">Sehat Bersama</h1>
+        </div>
+    </section>
+
+    <section class="lg:col-span-7 flex items-center justify-center px-6 py-12 sm:px-12">
+        <div class="w-full max-w-[390px]">
+            <div class="mb-8">
+                <h2 class="font-editorial text-[28px] font-semibold text-[#182220] tracking-tight">Staff Sign In</h2>
+                <p class="text-sm text-[#646E6A] mt-1.5">Masuk menggunakan akun staf klinik Anda.</p>
+            </div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for cat, msg in messages %}
+                    <div class="mb-5 px-4 py-3 rounded-lg text-[13px] font-medium border {{ 'bg-[#EBF5F0] border-[#C8E1D6] text-[#145349]' if cat == 'success' else 'bg-[#FCEEEB] border-[#F0CBC4] text-[#9A3025]' }}">{{ msg }}</div>
+                {% endfor %}
+            {% endwith %}
+            <form method="POST" action="{{ url_for('login') }}" class="space-y-5">
+                <div>
+                    <label for="username" class="block text-xs font-semibold text-[#485450] mb-1.5">Username</label>
+                    <input id="username" type="text" name="username" value="{{ old_username }}" required autofocus placeholder="e.g. admin_klinik" class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-white rounded-lg">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="password" class="block text-xs font-semibold text-[#485450]">Password</label>
+                        <button type="button" id="togglePassBtn" class="text-xs font-medium text-[#646E6A] hover:text-[#145349]">Show password</button>
+                    </div>
+                    <input id="password" type="password" name="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-white rounded-lg">
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-[#145349] hover:bg-[#0E3D36] text-white text-sm font-semibold transition cursor-pointer">Sign In</button>
+            </form>
+
+            <div class="mt-9 pt-6 border-t border-[#E4E0D6]">
+                <button type="button" id="toggleDemoBtn" class="w-full flex items-center justify-between text-xs font-semibold text-[#485450] hover:text-[#145349] cursor-pointer">
+                    <span>Demo Staff Accounts</span>
+                    <span id="demoArrow" class="font-mono text-[11px] text-[#76807C]">Show +</span>
+                </button>
+                <div id="demoPanel" class="hidden mt-3.5 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {% for label, uname in [('Admin','admin_klinik'),('Pendaftaran','pendaftaran1'),('Dokter','dr_andi'),('Apoteker','apoteker1'),('Kasir','kasir1'),('Pemilik','pemilik_klinik')] %}
+                        <button type="button" data-demo-user="{{ uname }}" class="demo-fill-btn px-3 py-2 rounded-lg border border-[#DFDBD2] bg-white hover:border-[#145349] text-left transition cursor-pointer">
+                            <div class="text-xs font-semibold text-[#182220]">{{ label }}</div>
+                            <div class="text-[11px] text-[#76807C] font-mono truncate mt-0.5">{{ uname }}</div>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+<script>
+(function(){
+    const u = document.getElementById('username'), p = document.getElementById('password');
+    const tp = document.getElementById('togglePassBtn'), td = document.getElementById('toggleDemoBtn');
+    const dp = document.getElementById('demoPanel'), da = document.getElementById('demoArrow');
+    tp.addEventListener('click', () => { const h = p.type === 'password'; p.type = h ? 'text' : 'password'; tp.textContent = h ? 'Hide password' : 'Show password'; });
+    td.addEventListener('click', () => { const h = dp.classList.toggle('hidden'); da.textContent = h ? 'Show +' : 'Hide −'; });
+    document.querySelectorAll('.demo-fill-btn').forEach(b => b.addEventListener('click', () => { u.value = b.dataset.demoUser; p.value = 'password123'; u.focus(); }));
+})();
+</script>
+</body>
+</html>
+{% else %}
+{% extends 'base.html' %}
+{% block content %}
+<div x-data="{
+    staffModal: false, editStaff: null,
+    scheduleModal: false, editSchedule: null,
+    obatModal: false, editObat: null,
+    batchModal: false, opnameModal: false, opnameBatch: null, opnameReason: 'rusak',
+    openNewStaff() { this.editStaff = null; this.staffModal = true; },
+    openEditStaff(u) { this.editStaff = u; this.staffModal = true; },
+    openNewSchedule() { this.editSchedule = null; this.scheduleModal = true; },
+    openEditSchedule(s) { this.editSchedule = s; this.scheduleModal = true; },
+    openNewObat() { this.editObat = null; this.obatModal = true; },
+    openEditObat(o) { this.editObat = o; this.obatModal = true; },
+    openOpname(b) { this.opnameBatch = b; this.opnameReason = 'rusak'; this.opnameModal = true; }
+}">
+
+{% if tab == 'staff' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div><h2>Kelola Akun Staf</h2><p class="text-xs text-[#76807C] mt-0.5">Strict 1 Akun = 1 Role</p></div>
+        <button @click="openNewStaff()" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Tambah Staf</button>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Nama Lengkap</th><th class="px-5 py-3">Username</th><th class="px-5 py-3">Role</th><th class="px-5 py-3">Spesialisasi</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for u in users %}
+                <tr>
+                    <td class="px-5 py-3 font-semibold">{{ u.nama_lengkap }}</td>
+                    <td class="px-5 py-3 font-mono text-xs">{{ u.username }}</td>
+                    <td class="px-5 py-3 capitalize">{{ u.role }}</td>
+                    <td class="px-5 py-3 text-[#76807C]">{{ u.spesialisasi or '—' }}</td>
+                    <td class="px-5 py-3"><span class="{{ status_class(u.status_aktif) }}">{{ u.status_aktif }}</span></td>
+                    <td class="px-5 py-3 text-right"><div class="inline-flex gap-2">
+                        <button type="button" @click='openEditStaff({{ u|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200">Ubah</button>
+                        {% if u.status_aktif == 'aktif' %}
+                            <form method="POST" action="{{ url_for('admin_deactivate_user', user_id=u.id_user) }}" onsubmit="return confirm('Nonaktifkan {{ u.nama_lengkap }}?')"><button type="submit" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FCEEEB] text-[#9A3025] border border-[#F0CBC4]">Nonaktifkan</button></form>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('admin_activate_user', user_id=u.id_user) }}"><button type="submit" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#EBF5F0] text-[#145349] border border-[#C8E1D6]">Aktifkan</button></form>
+                        {% endif %}
+                    </div></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table></div></div>
+
+    <div x-show="staffModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="staffModal = false" class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white" x-text="editStaff ? 'Ubah Akun Staf' : 'Tambah Akun Staf'"></h3><button @click="staffModal = false">&times;</button></div>
+            <form method="POST" :action="editStaff ? '/admin/users/' + editStaff.id_user + '/update' : '/admin/users'" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Username</label><input type="text" name="username" :value="editStaff?.username ?? ''" :disabled="!!editStaff" required class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Role</label><select name="role" required class="w-full px-3 py-2 border text-sm">{% for r in ['admin','pendaftaran','dokter','apoteker','kasir','pemilik'] %}<option value="{{ r }}" :selected="editStaff?.role === '{{ r }}'">{{ r|capitalize }}</option>{% endfor %}</select></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Nama Lengkap</label><input type="text" name="nama_lengkap" :value="editStaff?.nama_lengkap ?? ''" required class="w-full px-3 py-2 border text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Spesialisasi</label><input type="text" name="spesialisasi" :value="editStaff?.spesialisasi ?? ''" class="w-full px-3 py-2 border text-sm"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Password</label><input type="password" name="password" :required="!editStaff" minlength="6" class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Konfirmasi Password</label><input type="password" name="password_confirmation" :required="!editStaff" minlength="6" class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="staffModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'schedules' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div><h2>Jadwal Dokter</h2><p class="text-xs text-[#76807C] mt-0.5">Kelola jadwal praktik dokter (jadwal_dokter)</p></div>
+        <button @click="openNewSchedule()" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Tambah Jadwal</button>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Dokter</th><th class="px-5 py-3">Hari</th><th class="px-5 py-3">Jam Praktik</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for sc in schedules %}
+                {% set jm = (sc.jam_mulai|string)[:5].zfill(5) %}
+                {% set js = (sc.jam_selesai|string)[:5].zfill(5) %}
+                <tr>
+                    <td class="px-5 py-3 font-semibold">{{ sc.nama_dokter }} <span class="text-xs text-[#76807C] font-normal">({{ sc.spesialisasi or 'Umum' }})</span></td>
+                    <td class="px-5 py-3 font-semibold">{{ sc.hari }}</td>
+                    <td class="px-5 py-3 font-mono text-xs">{{ jm }} - {{ js }}</td>
+                    <td class="px-5 py-3"><span class="{{ status_class(sc.status_jadwal) }}">{{ sc.status_jadwal }}</span></td>
+                    <td class="px-5 py-3 text-right"><div class="inline-flex gap-2">
+                        <button type="button" @click='openEditSchedule({{ {"id_jadwal": sc.id_jadwal, "id_dokter": sc.id_dokter, "hari": sc.hari, "jam_mulai": jm, "jam_selesai": js, "status_jadwal": sc.status_jadwal}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-slate-100">Ubah</button>
+                        <form method="POST" action="{{ url_for('admin_delete_schedule', jadwal_id=sc.id_jadwal) }}" onsubmit="return confirm('Hapus jadwal ini?')"><button type="submit" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FCEEEB] text-[#9A3025] border border-[#F0CBC4]">Hapus</button></form>
+                    </div></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="px-5 py-8 text-center text-[#76807C]">Belum ada jadwal dokter.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table></div></div>
+
+    <div x-show="scheduleModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="scheduleModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white" x-text="editSchedule ? 'Ubah Jadwal Dokter' : 'Tambah Jadwal Dokter'"></h3><button @click="scheduleModal = false">&times;</button></div>
+            <form method="POST" :action="editSchedule ? '/admin/schedules/' + editSchedule.id_jadwal + '/update' : '/admin/schedules'" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Dokter</label><select name="id_dokter" required class="w-full px-3 py-2 border text-sm">{% for d in doctors %}<option value="{{ d.id_user }}" :selected="editSchedule?.id_dokter == {{ d.id_user }}">{{ d.nama_lengkap }}</option>{% endfor %}</select></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Hari</label><select name="hari" required class="w-full px-3 py-2 border text-sm">{% for h in ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'] %}<option value="{{ h }}" :selected="editSchedule?.hari === '{{ h }}'">{{ h }}</option>{% endfor %}</select></div>
+                    <div><label class="block text-xs font-semibold mb-1">Status</label><select name="status_jadwal" class="w-full px-3 py-2 border text-sm"><option value="aktif" :selected="editSchedule?.status_jadwal !== 'nonaktif'">Aktif</option><option value="nonaktif" :selected="editSchedule?.status_jadwal === 'nonaktif'">Nonaktif</option></select></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Jam Mulai</label><input type="time" name="jam_mulai" :value="editSchedule?.jam_mulai ?? '08:00'" required class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Jam Selesai</label><input type="time" name="jam_selesai" :value="editSchedule?.jam_selesai ?? '14:00'" required class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="scheduleModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'medicines' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div><h2>Master Obat</h2><p class="text-xs text-[#76807C] mt-0.5">Status stok aktif FEFO (v_stok_obat_fefo)</p></div>
+        <button @click="openNewObat()" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Tambah Obat</button>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Nama Obat</th><th class="px-5 py-3">Satuan</th><th class="px-5 py-3">Harga</th><th class="px-5 py-3">Stok Aktif</th><th class="px-5 py-3">Minimal</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for m in medicines %}
+                <tr>
+                    <td class="px-5 py-3 font-semibold">{{ m.nama_obat }}</td>
+                    <td class="px-5 py-3">{{ m.satuan }}</td>
+                    <td class="px-5 py-3 font-mono">{{ rupiah(m.harga_jual) }}</td>
+                    <td class="px-5 py-3 font-bold">{{ m.total_stok_aktif }}</td>
+                    <td class="px-5 py-3">{{ m.stok_minimal }}</td>
+                    <td class="px-5 py-3"><span class="{{ status_class(m.status_stok) }}">{{ m.status_stok }}</span></td>
+                    <td class="px-5 py-3 text-right"><div class="inline-flex gap-2">
+                        <button type="button" @click='openEditObat({{ {"id_obat": m.id_obat, "nama_obat": m.nama_obat, "satuan": m.satuan, "harga_jual": m.harga_jual|float, "stok_minimal": m.stok_minimal}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-slate-100">Ubah</button>
+                        <form method="POST" action="{{ url_for('admin_delete_obat', obat_id=m.id_obat) }}" onsubmit="return confirm('Hapus {{ m.nama_obat }}?')"><button type="submit" class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FCEEEB] text-[#9A3025] border border-[#F0CBC4]">Hapus</button></form>
+                    </div></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table></div></div>
+
+    <div x-show="obatModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="obatModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white" x-text="editObat ? 'Ubah Obat' : 'Tambah Obat'"></h3><button @click="obatModal = false">&times;</button></div>
+            <form method="POST" :action="editObat ? '/admin/obat/' + editObat.id_obat + '/update' : '/admin/obat'" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Nama Obat</label><input type="text" name="nama_obat" :value="editObat?.nama_obat ?? ''" required class="w-full px-3 py-2 border text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Satuan</label><select name="satuan" class="w-full px-3 py-2 border text-sm">{% for sat in ['Tablet','Kapsul','Botol','Strip','Tube','Sachet','Ampul'] %}<option value="{{ sat }}" :selected="editObat?.satuan === '{{ sat }}'">{{ sat }}</option>{% endfor %}</select></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Harga Jual (Rp)</label><input type="number" name="harga_jual" :value="editObat?.harga_jual ?? 0" min="0" required class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Stok Minimal</label><input type="number" name="stok_minimal" :value="editObat?.stok_minimal ?? 10" min="0" required class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="obatModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'batches' %}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div><h2>Batch &amp; Stock Opname</h2><p class="text-xs text-[#76807C] mt-0.5">FEFO &bull; sp_stock_opname &bull; Riwayat stock_opname (stok_lama)</p></div>
+        <button @click="batchModal = true" class="px-4 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">+ Catat Batch</button>
+    </div>
+    <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+        <thead><tr><th class="px-5 py-3">Obat</th><th class="px-5 py-3">No. Batch</th><th class="px-5 py-3">Expired</th><th class="px-5 py-3">Stok</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead>
+        <tbody class="divide-y">
+            {% for b in batches %}
+                <tr>
+                    <td class="px-5 py-3 font-semibold">{{ b.nama_obat }}</td>
+                    <td class="px-5 py-3 font-mono text-xs">{{ b.no_batch }}</td>
+                    <td class="px-5 py-3">{{ b.tgl_expired }}</td>
+                    <td class="px-5 py-3 font-bold">{{ b.stok_tersedia }} {{ b.satuan }}</td>
+                    <td class="px-5 py-3 text-right">{% if b.stok_tersedia > 0 %}<button type="button" @click='openOpname({{ {"id_batch": b.id_batch, "nama_obat": b.nama_obat, "no_batch": b.no_batch, "stok_tersedia": b.stok_tersedia}|tojson }})' class="px-3 py-1 rounded-md text-xs font-semibold bg-[#FDF5E6] text-[#8A5312] border border-[#EED7AE]">Stock Opname</button>{% endif %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table></div></div>
+
+    <div class="mt-8">
+        <h3 class="text-base font-semibold mb-3">Riwayat Stock Opname (stock_opname)</h3>
+        <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
+            <thead><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Obat / Batch</th><th class="px-5 py-3 text-center">Stok Lama</th><th class="px-5 py-3 text-center">Pengurangan</th><th class="px-5 py-3 text-center">Stok Baru</th><th class="px-5 py-3">Alasan</th><th class="px-5 py-3">Petugas</th></tr></thead>
+            <tbody class="divide-y">
+                {% for op in opname_logs %}
+                    <tr>
+                        <td class="px-5 py-3 text-xs text-[#76807C]">{{ op.tgl_opname }}</td>
+                        <td class="px-5 py-3"><div class="font-semibold">{{ op.nama_obat }}</div><div class="text-xs font-mono text-[#76807C]">{{ op.no_batch }}</div></td>
+                        <td class="px-5 py-3 text-center font-bold">{{ op.stok_lama }}</td>
+                        <td class="px-5 py-3 text-center font-bold text-[#9A3025]">-{{ op.jumlah_kurang }}</td>
+                        <td class="px-5 py-3 text-center font-bold text-[#145349]">{{ op.stok_baru }}</td>
+                        <td class="px-5 py-3 capitalize">{{ op.alasan }}</td>
+                        <td class="px-5 py-3 text-xs">{{ op.nama_petugas or '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="px-5 py-6 text-center text-[#76807C]">Belum ada riwayat stock opname.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table></div></div>
+    </div>
+
+    <div x-show="batchModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="batchModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#145349] text-white flex justify-between"><h3 class="font-semibold text-white">Catat Batch Obat</h3><button @click="batchModal = false">&times;</button></div>
+            <form method="POST" action="{{ url_for('store_batch') }}" class="p-6 space-y-4">
+                <div><label class="block text-xs font-semibold mb-1">Obat</label><select name="id_obat" required class="w-full px-3 py-2 border text-sm">{% for ob in all_obat %}<option value="{{ ob.id_obat }}">{{ ob.nama_obat }} ({{ ob.satuan }})</option>{% endfor %}</select></div>
+                <div><label class="block text-xs font-semibold mb-1">No. Batch</label><input type="text" name="no_batch" required class="w-full px-3 py-2 border text-sm"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Tgl Expired</label><input type="date" name="tgl_expired" required class="w-full px-3 py-2 border text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Stok Tersedia</label><input type="number" name="stok_tersedia" min="1" required class="w-full px-3 py-2 border text-sm"></div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="batchModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="opnameModal" x-cloak class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div @click.away="opnameModal = false" class="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-amber-600 text-white flex justify-between"><h3 class="font-semibold text-white">Stock Opname</h3><button @click="opnameModal = false">&times;</button></div>
+            <form method="POST" :action="'/batches/' + opnameBatch?.id_batch + '/opname'" class="p-6 space-y-4">
+                <div class="bg-[#FAF9F6] rounded-lg p-3 text-sm"><div class="font-bold" x-text="opnameBatch?.nama_obat"></div><div class="text-xs text-[#76807C]">Batch: <span x-text="opnameBatch?.no_batch"></span> &bull; Stok Lama: <span x-text="opnameBatch?.stok_tersedia"></span></div></div>
+                <div><label class="block text-xs font-semibold mb-1">Jumlah Pengurangan</label><input type="number" name="jumlah_kurang" min="1" :max="opnameBatch?.stok_tersedia" required class="w-full px-3 py-2 border text-sm"></div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Alasan</label>
+                    <input type="hidden" name="alasan" :value="opnameReason">
+                    <div class="flex gap-2">{% for val, lbl in [('rusak','Rusak'),('kedaluwarsa','Kedaluwarsa'),('selisih hitung','Selisih Hitung')] %}<button type="button" @click="opnameReason = '{{ val }}'" :class="opnameReason === '{{ val }}' ? 'bg-[#145349] text-white' : 'bg-white text-slate-700 border'" class="px-3 py-1.5 rounded-lg text-xs font-semibold">{{ lbl }}</button>{% endfor %}</div>
+                </div>
+                <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="opnameModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold">Simpan</button></div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if tab == 'logs' %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+            <h3 class="text-base font-semibold mb-3">Log Peringatan Stok Minimum</h3>
+            <div class="space-y-2.5 max-h-[540px] overflow-y-auto">
+                {% for log in low_stock_logs %}
+                    <div class="p-3 rounded-lg bg-[#FCEEEB] border border-[#F0CBC4] text-xs">
+                        <div class="flex justify-between font-semibold text-[#9A3025]"><span>{{ log.nama_obat or ('Obat #' ~ log.id_obat) }}</span><span>{{ log.tgl_log }}</span></div>
+                        <p class="mt-1 text-[#182220]">{{ log.pesan_peringatan }}</p>
+                    </div>
+                {% else %}<p class="text-sm text-[#76807C]">Belum ada log peringatan.</p>{% endfor %}
+            </div>
+        </div>
+        <div class="card p-5">
+            <h3 class="text-base font-semibold mb-3">Log Audit Rekam Medis</h3>
+            <div class="space-y-2.5 max-h-[540px] overflow-y-auto">
+                {% for a in audit_logs %}
+                    <div class="p-3 rounded-lg bg-[#FAF9F6] border border-[#E4E0D6] text-xs">
+                        <div class="flex justify-between font-semibold"><span>{{ a.nama_pasien }} &bull; {{ a.nama_dokter or a.diubah_oleh or 'Dokter' }}</span><span class="text-[#76807C]">{{ a.tgl_ubah }}</span></div>
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                            <div class="p-2 rounded bg-[#FCEEEB] text-[#9A3025]"><strong>Lama:</strong> {{ a.diagnosis_lama }}</div>
+                            <div class="p-2 rounded bg-[#EBF5F0] text-[#145349]"><strong>Baru:</strong> {{ a.diagnosis_baru }}</div>
+                        </div>
+                    </div>
+                {% else %}<p class="text-sm text-[#76807C]">Belum ada log audit.</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+{% endif %}
+</div>
+{% endblock %}
+{% endif %}

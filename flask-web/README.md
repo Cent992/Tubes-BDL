@@ -1,16 +1,15 @@
-# Klinik Pratama Sehat Bersama — Python Flask Web App
+# Klinik Pratama Sehat Bersama — Flask MVC (BCE) Web App
 
-## Quick Start (Windows)
-1. Import MySQL database into XAMPP/MySQL (`klinik_sehat_bersama`):
-   - Run `database_klinik_sehat_bersama.sql`
-   - Run `revisi_opname_jadwal.sql` (adds `stock_opname` with `stok_lama` and `jadwal_dokter`)
-2. Double-click `start_flask.bat` (auto-creates `.venv`, installs `requirements.txt`, and launches the server)
-3. Open **http://127.0.0.1:5000** in your browser.
+## Struktur Proyek
+- `app.py` — Entry point Flask (`template_folder='views'`) & routing
+- `config.py` — Koneksi MySQL (`pymysql`) & error handling
+- `database/klinik_db.sql` — Skema lengkap MySQL (termasuk `stock_opname` dengan `stok_lama` & `jadwal_dokter`)
+- `models/` — 11 kelas `«entity»` (Users, JadwalDokter, Pasien, Kunjungan, Resep, DetailResep, Obat, BatchObat, StockOpname, Transaksi, LogSistem/LogAuditRM/LogPeringatan)
+- `controllers/` — 5 kelas `«control»` (AuthController, KunjunganController, ResepController, FarmasiFEFOController, TransaksiController)
+- `views/` — 6 kelas `«boundary»` (base, login_staf, pendaftaran, pemeriksaan, apotek_fefo, kasir_laporan)
+- `static/` — `style.css` & logo kustom SVG
 
-## Demo Accounts (Password: `password123`)
-- **Admin:** `admin_klinik`
-- **Registration:** `pendaftaran1`
-- **Doctor:** `dr_andi`
-- **Pharmacist:** `apoteker1`
-- **Cashier:** `kasir1`
-- **Owner:** `pemilik_klinik`
+## Cara Menjalankan
+1. Import `database/klinik_db.sql` ke MySQL (`klinik_sehat_bersama`).
+2. Jalankan `start_flask.bat` lalu buka **http://127.0.0.1:5000**.
+3. Akun demo (password `password123`): `admin_klinik`, `pendaftaran1`, `dr_andi`, `apoteker1`, `kasir1`, `pemilik_klinik`.
