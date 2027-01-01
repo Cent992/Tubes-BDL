@@ -8,69 +8,109 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo-sehat-bersama.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .login-backdrop {
+            background-color: #F2F1EC;
+            background-image:
+                radial-gradient(at 15% 15%, rgba(20, 83, 73, 0.08) 0px, transparent 50%),
+                radial-gradient(at 85% 85%, rgba(201, 107, 75, 0.07) 0px, transparent 50%);
+        }
+    </style>
 </head>
-<body class="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F7F6F2] text-[#182220] antialiased">
-    <section class="lg:col-span-5 bg-[#123E37] text-[#F7F6F2] px-10 py-14 lg:py-20 flex flex-col items-center justify-center text-center border-b lg:border-b-0 lg:border-r border-[#0C2C27]">
-        <div class="flex flex-col items-center max-w-xs">
-            <img src="{{ url_for('static', filename='logo-sehat-bersama-light.svg') }}" alt="Klinik Pratama Sehat Bersama" class="w-20 h-20 mb-7">
-            <p class="text-[11px] font-medium uppercase tracking-[0.24em] text-[#9AC5B8] mb-2">Klinik Pratama</p>
-            <h1 class="font-editorial text-3xl sm:text-[34px] font-semibold tracking-tight leading-tight">Sehat Bersama</h1>
-        </div>
-    </section>
+<body class="min-h-screen login-backdrop flex items-center justify-center p-4 sm:p-6 text-[#182220] antialiased">
+    <main class="w-full max-w-[440px]">
+        <!-- Centered Floating Clinical Card -->
+        <div class="bg-white rounded-2xl border border-[#E2DED4] shadow-[0_18px_50px_-18px_rgba(20,83,73,0.18)] overflow-hidden">
+            <!-- Top Subtle Pine Accent Bar -->
+            <div class="h-1.5 bg-gradient-to-r from-[#145349] via-[#2B7A6C] to-[#C96B4B]"></div>
 
-    <section class="lg:col-span-7 flex items-center justify-center px-6 py-12 sm:px-12">
-        <div class="w-full max-w-[390px]">
-            <div class="mb-8">
-                <h2 class="font-editorial text-[28px] font-semibold text-[#182220] tracking-tight">Staff Sign In</h2>
-                <p class="text-sm text-[#646E6A] mt-1.5">Masuk menggunakan akun staf klinik Anda.</p>
-            </div>
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for cat, msg in messages %}
-                    <div class="mb-5 px-4 py-3 rounded-lg text-[13px] font-medium border {{ 'bg-[#EBF5F0] border-[#C8E1D6] text-[#145349]' if cat == 'success' else 'bg-[#FCEEEB] border-[#F0CBC4] text-[#9A3025]' }}">{{ msg }}</div>
-                {% endfor %}
-            {% endwith %}
-            <form method="POST" action="{{ url_for('login') }}" class="space-y-5">
-                <div>
-                    <label for="username" class="block text-xs font-semibold text-[#485450] mb-1.5">Username</label>
-                    <input id="username" type="text" name="username" value="{{ old_username }}" required autofocus placeholder="e.g. admin_klinik" class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-white rounded-lg">
+            <div class="p-7 sm:p-9">
+                <!-- Clean Brand Header -->
+                <div class="flex flex-col items-center text-center mb-7">
+                    <img src="{{ url_for('static', filename='logo-sehat-bersama.svg') }}"
+                         alt="Klinik Pratama Sehat Bersama"
+                         class="w-14 h-14 mb-3.5 drop-shadow-xs">
+                    <h1 class="font-editorial text-[23px] font-semibold text-[#182220] tracking-tight leading-snug">
+                        Klinik Pratama Sehat Bersama
+                    </h1>
+                    <p class="text-xs text-[#76807C] mt-1">Masuk menggunakan akun staf klinik Anda</p>
                 </div>
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label for="password" class="block text-xs font-semibold text-[#485450]">Password</label>
-                        <button type="button" id="togglePassBtn" class="text-xs font-medium text-[#646E6A] hover:text-[#145349]">Show password</button>
-                    </div>
-                    <input id="password" type="password" name="password" required placeholder="Masukkan password" class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-white rounded-lg">
-                </div>
-                <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-[#145349] hover:bg-[#0E3D36] text-white text-sm font-semibold transition cursor-pointer">Sign In</button>
-            </form>
 
-            <div class="mt-9 pt-6 border-t border-[#E4E0D6]">
-                <button type="button" id="toggleDemoBtn" class="w-full flex items-center justify-between text-xs font-semibold text-[#485450] hover:text-[#145349] cursor-pointer">
-                    <span>Demo Staff Accounts</span>
-                    <span id="demoArrow" class="font-mono text-[11px] text-[#76807C]">Show +</span>
-                </button>
-                <div id="demoPanel" class="hidden mt-3.5 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {% for label, uname in [('Admin','admin_klinik'),('Pendaftaran','pendaftaran1'),('Dokter','dr_andi'),('Apoteker','apoteker1'),('Kasir','kasir1'),('Pemilik','pemilik_klinik')] %}
-                        <button type="button" data-demo-user="{{ uname }}" class="demo-fill-btn px-3 py-2 rounded-lg border border-[#DFDBD2] bg-white hover:border-[#145349] text-left transition cursor-pointer">
-                            <div class="text-xs font-semibold text-[#182220]">{{ label }}</div>
-                            <div class="text-[11px] text-[#76807C] font-mono truncate mt-0.5">{{ uname }}</div>
-                        </button>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for cat, msg in messages %}
+                        <div class="mb-5 px-3.5 py-2.5 rounded-lg text-[13px] font-medium border flex items-center gap-2 {{ 'bg-[#EBF5F0] border-[#C8E1D6] text-[#145349]' if cat == 'success' else 'bg-[#FCEEEB] border-[#F0CBC4] text-[#9A3025]' }}">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ 'bg-[#145349]' if cat == 'success' else 'bg-[#9A3025]' }}"></span>
+                            <span>{{ msg }}</span>
+                        </div>
                     {% endfor %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('login') }}" class="space-y-4">
+                    <div>
+                        <label for="username" class="block text-xs font-semibold text-[#485450] mb-1.5">Username</label>
+                        <input id="username" type="text" name="username" value="{{ old_username }}" required autofocus
+                               placeholder="contoh: admin_klinik"
+                               class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-[#FAF9F6] focus:bg-white rounded-lg">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="password" class="block text-xs font-semibold text-[#485450]">Password</label>
+                            <button type="button" id="togglePassBtn" class="text-xs font-medium text-[#646E6A] hover:text-[#145349]">Tampilkan</button>
+                        </div>
+                        <input id="password" type="password" name="password" required
+                               placeholder="Masukkan password"
+                               class="w-full px-3.5 py-2.5 text-sm border border-[#D5D0C3] bg-[#FAF9F6] focus:bg-white rounded-lg">
+                    </div>
+                    <button type="submit"
+                            class="w-full mt-1 py-2.5 px-4 rounded-lg bg-[#145349] hover:bg-[#0E3D36] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                        Masuk
+                    </button>
+                </form>
+
+                <!-- Quick Demo Staff Accounts (includes Dokter Gigi Dr. Vera) -->
+                <div class="mt-7 pt-5 border-t border-[#EBE8DF]">
+                    <button type="button" id="toggleDemoBtn"
+                            class="w-full flex items-center justify-between text-xs font-semibold text-[#485450] hover:text-[#145349] cursor-pointer">
+                        <span>Akun Demo Staf (password123)</span>
+                        <span id="demoArrow" class="font-mono text-[11px] text-[#76807C]">Tampilkan +</span>
+                    </button>
+                    <div id="demoPanel" class="hidden mt-3 grid grid-cols-2 gap-2">
+                        {% for label, uname in [
+                            ('Admin','admin_klinik'),
+                            ('Pendaftaran','pendaftaran1'),
+                            ('Dokter Umum','dr_andi'),
+                            ('Dokter Gigi (Dr. Vera)','dr_vera'),
+                            ('Apoteker','apoteker1'),
+                            ('Kasir','kasir1'),
+                            ('Pemilik Klinik','pemilik_klinik')
+                        ] %}
+                            <button type="button" data-demo-user="{{ uname }}"
+                                    class="demo-fill-btn px-3 py-2 rounded-lg border border-[#E2DED4] bg-[#FAF9F6] hover:border-[#145349] hover:bg-[#E9F2F0] text-left transition cursor-pointer">
+                                <div class="text-xs font-semibold text-[#182220] leading-tight">{{ label }}</div>
+                                <div class="text-[11px] text-[#76807C] font-mono truncate mt-0.5">{{ uname }}</div>
+                            </button>
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
-    </section>
+    </main>
 <script>
 (function(){
     const u = document.getElementById('username'), p = document.getElementById('password');
     const tp = document.getElementById('togglePassBtn'), td = document.getElementById('toggleDemoBtn');
     const dp = document.getElementById('demoPanel'), da = document.getElementById('demoArrow');
-    tp.addEventListener('click', () => { const h = p.type === 'password'; p.type = h ? 'text' : 'password'; tp.textContent = h ? 'Hide password' : 'Show password'; });
-    td.addEventListener('click', () => { const h = dp.classList.toggle('hidden'); da.textContent = h ? 'Show +' : 'Hide −'; });
-    document.querySelectorAll('.demo-fill-btn').forEach(b => b.addEventListener('click', () => { u.value = b.dataset.demoUser; p.value = 'password123'; u.focus(); }));
+    tp.addEventListener('click', () => { const h = p.type === 'password'; p.type = h ? 'text' : 'password'; tp.textContent = h ? 'Sembunyikan' : 'Tampilkan'; });
+    td.addEventListener('click', () => { const h = dp.classList.toggle('hidden'); da.textContent = h ? 'Tampilkan +' : 'Tutup −'; });
+    document.querySelectorAll('.demo-fill-btn').forEach(b => b.addEventListener('click', () => {
+        u.value = b.dataset.demoUser; p.value = 'password123';
+        document.querySelectorAll('.demo-fill-btn').forEach(x => x.classList.remove('border-[#145349]', 'bg-[#E9F2F0]'));
+        b.classList.add('border-[#145349]', 'bg-[#E9F2F0]');
+        u.focus();
+    }));
 })();
 </script>
 </body>
@@ -319,7 +359,7 @@
             <div class="space-y-2.5 max-h-[540px] overflow-y-auto">
                 {% for a in audit_logs %}
                     <div class="p-3 rounded-lg bg-[#FAF9F6] border border-[#E4E0D6] text-xs">
-                        <div class="flex justify-between font-semibold"><span>{{ a.nama_pasien }} &bull; {{ a.nama_dokter or a.diubah_oleh or 'Dokter' }}</span><span class="text-[#76807C]">{{ a.tgl_ubah }}</span></div>
+                        <div class="flex justify-between font-semibold"><span>{{ a.nama_pasien }} &bull; {{ a.dokter_pengubah or 'Dokter' }}</span><span class="text-[#76807C]">{{ a.tgl_ubah }}</span></div>
                         <div class="mt-2 grid grid-cols-2 gap-2">
                             <div class="p-2 rounded bg-[#FCEEEB] text-[#9A3025]"><strong>Lama:</strong> {{ a.diagnosis_lama }}</div>
                             <div class="p-2 rounded bg-[#EBF5F0] text-[#145349]"><strong>Baru:</strong> {{ a.diagnosis_baru }}</div>

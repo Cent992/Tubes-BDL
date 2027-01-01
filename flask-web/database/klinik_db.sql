@@ -390,51 +390,7 @@ BEGIN
 END;
 //
 
--- 2.10 Stock Opname / Manual Batch Adjustment Procedure (Admin & Apoteker)
-CREATE PROCEDURE sp_stock_opname(
-    IN p_id_batch      INT,
-    IN p_jumlah_kurang INT,
-    IN p_alasan        VARCHAR(100)
-)
-BEGIN
-    DECLARE v_stok_sekarang INT DEFAULT 0;
-    DECLARE v_id_obat       INT;
-    DECLARE v_nama_obat     VARCHAR(100);
-
-    IF p_jumlah_kurang <= 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Stock opname reduction must be greater than 0';
-    END IF;
-
-    IF TRIM(COALESCE(p_alasan, '')) = '' THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Stock opname reason (rusak/kedaluwarsa/selisih hitung) is required';
-    END IF;
-
-    SELECT b.stok_tersedia, b.id_obat, o.nama_obat
-    INTO v_stok_sekarang, v_id_obat, v_nama_obat
-    FROM batch_obat b
-    JOIN obat o ON o.id_obat = b.id_obat
-    WHERE b.id_batch = p_id_batch
-    FOR UPDATE;
-
-    IF p_jumlah_kurang > v_stok_sekarang THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Reduction exceeds available batch stock';
-    END IF;
-
-    UPDATE batch_obat
-    SET stok_tersedia = stok_tersedia - p_jumlah_kurang
-    WHERE id_batch = p_id_batch;
-
-    INSERT INTO log_peringatan (id_obat, pesan_peringatan, tgl_log)
-    VALUES (
-        v_id_obat,
-        CONCAT('Stock opname (', p_alasan, '): ', v_nama_obat, ' reduced by ', p_jumlah_kurang, ' units'),
-        NOW()
-    );
-END;
-//
+-- (sp_stock_opname versi 4 parameter didefinisikan di bagian revisi stock_opname)
 
 -- 2.11 Unified Payment Procedure (Kasir - Prevents Double Payment)
 CREATE PROCEDURE sp_proses_pembayaran(
@@ -686,12 +642,12 @@ DELIMITER ;
 -- ============================================================================
 
 INSERT INTO users (username, nama_lengkap, role, spesialisasi, status_aktif, password) VALUES
-('admin_klinik',   'Admin Klinik',        'admin',       NULL,          'aktif', '$2y$10$hash_admin_sehat_bersama'),
-('pendaftaran1',   'Staf Pendaftaran 1',  'pendaftaran', NULL,          'aktif', '$2y$10$hash_pendaftaran_klinik'),
-('dr_andi',        'dr. Andi Wijaya',     'dokter',      'Dokter Umum', 'aktif', '$2y$10$hash_dokter_andi'),
-('apoteker1',      'Rina Apt., S.Farm',   'apoteker',    NULL,          'aktif', '$2y$10$hash_apoteker_rina'),
-('kasir1',         'Dewi Kasir',          'kasir',       NULL,          'aktif', '$2y$10$hash_kasir_dewi'),
-('pemilik_klinik', 'Pemilik Klinik',      'pemilik',     NULL,          'aktif', '$2y$10$hash_pemilik_klinik');
+('admin_klinik',   'Admin Klinik',        'admin',       NULL,          'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'),
+('pendaftaran1',   'Staf Pendaftaran 1',  'pendaftaran', NULL,          'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'),
+('dr_andi',        'dr. Andi Wijaya',     'dokter',      'Dokter Umum', 'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'),
+('apoteker1',      'Rina Apt., S.Farm',   'apoteker',    NULL,          'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'),
+('kasir1',         'Dewi Kasir',          'kasir',       NULL,          'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'),
+('pemilik_klinik', 'Pemilik Klinik',      'pemilik',     NULL,          'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO');
 
 INSERT INTO obat (nama_obat, satuan, harga_jual, stok_minimal) VALUES
 ('Paracetamol 500mg', 'tablet',  2000.00, 30),
@@ -779,10 +735,112 @@ BEGIN
 END //
 DELIMITER ;
 
+-- Seed Dokter Gigi Dr. Vera & jadwal dokter
+INSERT INTO users (username, nama_lengkap, role, spesialisasi, status_aktif, password)
+SELECT 'dr_vera', 'Dr. Vera', 'dokter', 'Dokter Gigi', 'aktif', '$2y$12$HI7wwBjqdngGF.djIOdZeuO8788MU/5h0.H5YC/Hx8OjspbPRnDdO'
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'dr_vera');
+
+SET @id_andi = (SELECT id_user FROM users WHERE username = 'dr_andi' LIMIT 1);
+SET @id_vera = (SELECT id_user FROM users WHERE username = 'dr_vera' LIMIT 1);
+SET @id_kasir = (SELECT id_user FROM users WHERE username = 'kasir1' LIMIT 1);
+SET @id_apoteker = (SELECT id_user FROM users WHERE username = 'apoteker1' LIMIT 1);
+SET @id_admin = (SELECT id_user FROM users WHERE username = 'admin_klinik' LIMIT 1);
+
 INSERT INTO jadwal_dokter (id_dokter, hari, jam_mulai, jam_selesai, status_jadwal)
-SELECT id_user, 'Senin', '08:00:00', '14:00:00', 'aktif' FROM users WHERE role = 'dokter' AND NOT EXISTS (SELECT 1 FROM jadwal_dokter LIMIT 1)
-UNION ALL
-SELECT id_user, 'Rabu', '08:00:00', '14:00:00', 'aktif' FROM users WHERE role = 'dokter' AND NOT EXISTS (SELECT 1 FROM jadwal_dokter LIMIT 1)
-UNION ALL
-SELECT id_user, 'Jumat', '09:00:00', '15:00:00', 'aktif' FROM users WHERE role = 'dokter' AND NOT EXISTS (SELECT 1 FROM jadwal_dokter LIMIT 1);
+VALUES
+(@id_andi, 'Senin',  '08:00:00', '14:00:00', 'aktif'),
+(@id_andi, 'Rabu',   '08:00:00', '14:00:00', 'aktif'),
+(@id_andi, 'Jumat',  '09:00:00', '15:00:00', 'aktif'),
+(@id_vera, 'Selasa', '09:00:00', '15:00:00', 'aktif'),
+(@id_vera, 'Kamis',  '09:00:00', '15:00:00', 'aktif'),
+(@id_vera, 'Sabtu',  '08:00:00', '13:00:00', 'aktif');
+
+-- Tambahan pasien dummy
+INSERT INTO pasien (nik, nama, tgl_lahir, alamat, no_telp, alergi_obat) VALUES
+('3273011205940005', 'Siti Rahmawati', '1994-05-12', 'Jl. Anggrek No. 21, Bandung', '+628122334455', 'Tidak ada'),
+('3273010809880006', 'Dedi Kurniawan', '1988-09-08', 'Jl. Cempaka No. 14, Bandung', '+628133445566', 'Tidak ada');
+
+SET @p_siti = (SELECT id_pasien FROM pasien WHERE nik = '3273011205940005' LIMIT 1);
+SET @p_dedi = (SELECT id_pasien FROM pasien WHERE nik = '3273010809880006' LIMIT 1);
+
+-- Data dummy kunjungan selesai + revisi diagnosis (log_audit_rm) + transaksi lunas
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (1, @id_andi, '2026-12-28 09:15:00', 'diperiksa', 'Demam, batuk kering, tenggorokan gatal 3 hari', 'Faringitis Akut', 'Pemeriksaan fisik & terapi oral');
+SET @k_a = LAST_INSERT_ID();
+SET @current_user_id = @id_andi;
+UPDATE kunjungan SET diagnosis = 'Faringitis Akut disertai Rhinitis Alergi' WHERE id_kunjungan = @k_a;
+UPDATE kunjungan SET status = 'selesai' WHERE id_kunjungan = @k_a;
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_a, '2026-12-28 09:30:00', 'diproses');
+SET @r_a = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_a, 1, 2, 10, 10, 2000.00, '3x1 Sesudah Makan'), (@r_a, 4, 5, 5, 5, 3500.00, '1x1 Malam Hari');
+INSERT INTO transaksi (id_kunjungan, id_user, biaya_jasa, total_obat, total_bayar, metode_bayar, status_bayar, tgl_transaksi)
+VALUES (@k_a, @id_kasir, 60000.00, 37500.00, 97500.00, 'QRIS', 'lunas', '2026-12-28 09:45:00');
+UPDATE resep SET status_tebus = 'selesai' WHERE id_resep = @r_a;
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (@p_siti, @id_vera, '2026-12-29 10:30:00', 'diperiksa', 'Gigi geraham kanan ngilu saat minum dingin', 'Karies Dentis Ringan', 'Tambal gigi komposit & edukasi kebersihan mulut');
+SET @k_b = LAST_INSERT_ID();
+SET @current_user_id = @id_vera;
+UPDATE kunjungan SET diagnosis = 'Pulpitis Reversibel Gigi Geraham Kanan' WHERE id_kunjungan = @k_b;
+UPDATE kunjungan SET status = 'selesai' WHERE id_kunjungan = @k_b;
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_b, '2026-12-29 10:50:00', 'diproses');
+SET @r_b = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_b, 1, 2, 10, 10, 2000.00, '3x1 Bila Nyeri'), (@r_b, 2, 3, 10, 10, 4500.00, '3x1 Habiskan');
+INSERT INTO transaksi (id_kunjungan, id_user, biaya_jasa, total_obat, total_bayar, metode_bayar, status_bayar, tgl_transaksi)
+VALUES (@k_b, @id_kasir, 120000.00, 65000.00, 185000.00, 'DEBIT', 'lunas', '2026-12-29 11:05:00');
+UPDATE resep SET status_tebus = 'selesai' WHERE id_resep = @r_b;
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (@p_dedi, @id_vera, '2026-12-30 13:30:00', 'selesai', 'Gusi sering berdarah saat sikat gigi', 'Gingivitis Kronis', 'Scaling rahang atas & bawah');
+SET @k_c = LAST_INSERT_ID();
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_c, '2026-12-30 14:00:00', 'diproses');
+SET @r_c = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_c, 1, 2, 6, 6, 2000.00, '3x1 Sesudah Makan');
+INSERT INTO transaksi (id_kunjungan, id_user, biaya_jasa, total_obat, total_bayar, metode_bayar, status_bayar, tgl_transaksi)
+VALUES (@k_c, @id_kasir, 150000.00, 12000.00, 162000.00, 'TRANSFER', 'lunas', '2026-12-30 14:15:00');
+UPDATE resep SET status_tebus = 'selesai' WHERE id_resep = @r_c;
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (2, @id_andi, '2026-12-31 10:00:00', 'selesai', 'Batuk berdahak dan pegal-pegal 2 hari', 'Bronkitis Akut Ringan', 'Nebulisasi & terapi simtomatik');
+SET @k_d = LAST_INSERT_ID();
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_d, '2026-12-31 10:20:00', 'diproses');
+SET @r_d = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_d, 3, 4, 1, 1, 18000.00, '3x1 Sendok Takar'), (@r_d, 1, 2, 10, 10, 2000.00, '3x1 Sesudah Makan');
+INSERT INTO transaksi (id_kunjungan, id_user, biaya_jasa, total_obat, total_bayar, metode_bayar, status_bayar, tgl_transaksi)
+VALUES (@k_d, @id_kasir, 75000.00, 38000.00, 113000.00, 'TUNAI', 'lunas', '2026-12-31 10:35:00');
+UPDATE resep SET status_tebus = 'selesai' WHERE id_resep = @r_d;
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (3, @id_vera, '2027-01-01 09:00:00', 'selesai', 'Kontrol tambalan gigi & pembersihan plak', 'Kontrol Pasca Restorasi Gigi', 'Polishing & fluoridasi topikal');
+SET @k_e = LAST_INSERT_ID();
+INSERT INTO transaksi (id_kunjungan, id_user, biaya_jasa, total_obat, total_bayar, metode_bayar, status_bayar, tgl_transaksi)
+VALUES (@k_e, @id_kasir, 110000.00, 0.00, 110000.00, 'QRIS', 'lunas', '2027-01-01 09:30:00');
+
+-- Data dummy tagihan belum lunas untuk Kasir + antrean aktif Dr. Vera
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (@p_siti, @id_andi, '2027-01-01 11:15:00', 'selesai', 'Pusing berputar dan demam ringan', 'Vertigo Perifer Ringan', 'Observasi & terapi oral');
+SET @k_u1 = LAST_INSERT_ID();
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_u1, '2027-01-01 11:30:00', 'diproses');
+SET @r_u1 = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_u1, 1, 2, 10, 10, 2000.00, '3x1 Sesudah Makan'), (@r_u1, 4, 5, 4, 4, 3500.00, '1x1 Malam Hari');
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan, diagnosis, tindakan)
+VALUES (1, @id_vera, '2027-01-01 13:00:00', 'selesai', 'Nyeri gigi bungsu kanan bawah', 'Perikoronitis Ringan', 'Irigasi antiseptik & medikasi');
+SET @k_u2 = LAST_INSERT_ID();
+INSERT INTO resep (id_kunjungan, tgl_resep, status_tebus) VALUES (@k_u2, '2027-01-01 13:20:00', 'diproses');
+SET @r_u2 = LAST_INSERT_ID();
+INSERT INTO detail_resep (id_resep, id_obat, id_batch, jumlah_resep, jumlah_tebus, harga_satuan, aturan_pakai)
+VALUES (@r_u2, 2, 3, 10, 10, 4500.00, '3x1 Habiskan'), (@r_u2, 1, 2, 10, 10, 2000.00, '3x1 Bila Nyeri');
+
+INSERT INTO kunjungan (id_pasien, id_dokter, tgl_kunjung, status, keluhan)
+VALUES (@p_dedi, @id_vera, '2027-01-01 14:30:00', 'menunggu', 'Gigi depan berlubang kecil ingin konsultasi tambal');
+
+-- Data dummy Stock Opname (4 parameter)
+CALL sp_stock_opname(1, @id_apoteker, 2, 'rusak');
+CALL sp_stock_opname(4, @id_admin, 1, 'selisih hitung');
 

@@ -32,8 +32,14 @@
 
 {% elif mode == 'kasir' %}
 <div x-data="{
-    payModal: false, activeBill: null, biayaJasa: 50000, metodeBayar: 'TUNAI',
-    openPay(b) { this.activeBill = b; this.biayaJasa = 50000; this.metodeBayar = 'TUNAI'; this.payModal = true; },
+    payModal: false, activeBill: null, biayaJasa: 50000, metodeBayar: 'TUNAI', nominalBayar: 0,
+    openPay(b) {
+        this.activeBill = b;
+        this.biayaJasa = 50000;
+        this.metodeBayar = 'TUNAI';
+        this.nominalBayar = (b?.total_obat || 0) + 50000;
+        this.payModal = true;
+    },
     formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 }">
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -81,6 +87,14 @@
                     <div class="flex justify-between"><span>Biaya Jasa</span><strong x-text="formatRp(biayaJasa)"></strong></div>
                     <div class="flex justify-between text-base font-bold text-[#145349] pt-2 border-t border-teal-200"><span>Grand Total</span><span x-text="formatRp((activeBill?.total_obat || 0) + (biayaJasa || 0))"></span></div>
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Nominal Diterima (Rp)</label>
+                    <input type="number" x-model.number="nominalBayar" :min="(activeBill?.total_obat || 0) + (biayaJasa || 0)" required class="w-full px-3 py-2 border text-sm font-bold">
+                </div>
+                <div class="flex justify-between text-xs font-semibold pt-1">
+                    <span>Kembalian</span>
+                    <strong class="text-[#145349] font-mono" x-text="formatRp(Math.max(0, (nominalBayar || 0) - ((activeBill?.total_obat || 0) + (biayaJasa || 0))))"></strong>
+                </div>
                 <div class="pt-3 flex justify-end gap-2 border-t"><button type="button" @click="payModal = false" class="px-4 py-2 rounded-lg bg-slate-100 text-sm">Batal</button><button type="submit" class="px-5 py-2 rounded-lg bg-[#0D7366] text-white text-sm font-semibold">Konfirmasi Lunas</button></div>
             </form>
         </div>
@@ -101,18 +115,18 @@
     </div>
     <div class="card p-5 mb-6"><h3 class="text-sm font-semibold mb-3">Tren Pendapatan Harian</h3><div class="h-56"><canvas id="revenueChart"></canvas></div></div>
     <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
-        <thead><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pasien</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Jasa</th><th class="px-5 py-3 text-right">Obat</th><th class="px-5 py-3 text-right">Total</th></tr></thead>
-        <tbody class="divide-y">{% for r in finance_rows %}<tr><td class="px-5 py-3 text-xs text-[#76807C]">{{ r.tgl_transaksi }}</td><td class="px-5 py-3 font-semibold">{{ r.nama_pasien }}</td><td class="px-5 py-3">{{ r.metode_bayar }}</td><td class="px-5 py-3 text-right font-mono">{{ rupiah(r.biaya_jasa) }}</td><td class="px-5 py-3 text-right font-mono">{{ rupiah(r.total_obat) }}</td><td class="px-5 py-3 text-right font-mono font-bold text-[#145349]">{{ rupiah(r.total_bayar) }}</td></tr>{% else %}<tr><td colspan="6" class="px-5 py-8 text-center text-[#76807C]">Belum ada data transaksi.</td></tr>{% endfor %}</tbody>
+        <thead><tr><th class="px-5 py-3">Tanggal</th><th class="px-5 py-3">Pasien</th><th class="px-5 py-3">Kasir</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Jasa</th><th class="px-5 py-3 text-right">Obat</th><th class="px-5 py-3 text-right">Total</th></tr></thead>
+        <tbody class="divide-y">{% for r in finance_rows %}<tr><td class="px-5 py-3 text-xs text-[#76807C]">{{ r.tgl_transaksi }}</td><td class="px-5 py-3 font-semibold">{{ r.nama_pasien }}</td><td class="px-5 py-3 text-xs">{{ r.nama_kasir or '—' }}</td><td class="px-5 py-3 uppercase text-xs font-semibold">{{ r.metode_bayar }}</td><td class="px-5 py-3 text-right font-mono">{{ rupiah(r.biaya_jasa) }}</td><td class="px-5 py-3 text-right font-mono">{{ rupiah(r.total_obat) }}</td><td class="px-5 py-3 text-right font-mono font-bold text-[#145349]">{{ rupiah(r.total_bayar) }}</td></tr>{% else %}<tr><td colspan="7" class="px-5 py-8 text-center text-[#76807C]">Belum ada data transaksi.</td></tr>{% endfor %}</tbody>
     </table></div></div>
 {% elif tab == 'stock' %}
     <div class="mb-5"><h2>Laporan Stok &amp; Kedaluwarsa</h2></div>
     <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
         <thead><tr><th class="px-5 py-3">Obat</th><th class="px-5 py-3">Stok Aktif</th><th class="px-5 py-3">Minimal</th><th class="px-5 py-3">Expired Terdekat</th><th class="px-5 py-3">Status</th></tr></thead>
-        <tbody class="divide-y">{% for s in stock_summary %}<tr><td class="px-5 py-3 font-semibold">{{ s.nama_obat }} ({{ s.satuan }})</td><td class="px-5 py-3 font-bold">{{ s.total_stok_aktif }}</td><td class="px-5 py-3">{{ s.stok_minimal }}</td><td class="px-5 py-3">{{ s.expired_terdekat or '—' }}</td><td class="px-5 py-3"><span class="{{ status_class(s.status_stok) }}">{{ s.status_stok }}</span></td></tr>{% endfor %}</tbody>
+        <tbody class="divide-y">{% for s in stock_summary %}<tr><td class="px-5 py-3 font-semibold">{{ s.nama_obat }} ({{ s.satuan }})</td><td class="px-5 py-3 font-bold">{{ s.total_stok_aktif }}</td><td class="px-5 py-3">{{ s.stok_minimal }}</td><td class="px-5 py-3">{{ s.tgl_expired_terdekat or '—' }}</td><td class="px-5 py-3"><span class="{{ status_class(s.status_stok) }}">{{ s.status_stok }}</span></td></tr>{% endfor %}</tbody>
     </table></div></div>
 {% elif tab == 'audit' %}
     <div class="mb-5"><h2>Laporan Audit Rekam Medis</h2></div>
-    <div class="space-y-3">{% for a in audit_logs %}<div class="card p-5"><div class="flex justify-between text-xs mb-2"><strong>{{ a.nama_pasien }} &bull; Kunjungan #{{ a.id_kunjungan }}</strong><span class="text-[#76807C]">{{ a.nama_dokter or a.diubah_oleh or 'Dokter' }} &bull; {{ a.tgl_ubah }}</span></div><div class="grid grid-cols-2 gap-3 text-xs"><div class="p-2.5 rounded bg-[#FCEEEB] text-[#9A3025]"><strong>Lama:</strong> {{ a.diagnosis_lama }}</div><div class="p-2.5 rounded bg-[#EBF5F0] text-[#145349]"><strong>Baru:</strong> {{ a.diagnosis_baru }}</div></div></div>{% else %}<div class="card p-10 text-center text-[#76807C]">Belum ada log audit.</div>{% endfor %}</div>
+    <div class="space-y-3">{% for a in audit_logs %}<div class="card p-5"><div class="flex justify-between text-xs mb-2"><strong>{{ a.nama_pasien }} &bull; Kunjungan #{{ a.id_kunjungan }}</strong><span class="text-[#76807C]">{{ a.dokter_pengubah or 'Dokter' }} &bull; {{ a.tgl_ubah }}</span></div><div class="grid grid-cols-2 gap-3 text-xs"><div class="p-2.5 rounded bg-[#FCEEEB] text-[#9A3025]"><strong>Lama:</strong> {{ a.diagnosis_lama }}</div><div class="p-2.5 rounded bg-[#EBF5F0] text-[#145349]"><strong>Baru:</strong> {{ a.diagnosis_baru }}</div></div></div>{% else %}<div class="card p-10 text-center text-[#76807C]">Belum ada log audit.</div>{% endfor %}</div>
 {% elif tab == 'schedules' %}
     <div class="mb-5"><h2>Jadwal Dokter</h2></div>
     <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-sm text-left">
